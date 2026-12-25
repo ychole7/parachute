@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v48-stage-flight-rhythm">
+<meta name="game-build" content="v49-real-cities">
 <title>둥실둥실 낙하대 · 스테이지별 비행 리듬</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -19,6 +19,13 @@ const bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters
 const bearFreefallArt=new Image();bearFreefallArt.src='assets/characters/bear-freefall.webp';
 const planeArt=new Image();planeArt.src='assets/vehicles/pilot-plane.webp';
 const islandBG=new Image();islandBG.src='assets/background/island-map.webp';
+// 실제 지도(OpenStreetMap)로 만든 도시 배경. over=[왼쪽,오른쪽,위,아래]: 기본 화면(0~1) 바깥까지 그려 둔 범위.
+const CITY_OVER=[-.5,1.5,-.32,1.17];
+const CITY_BG={
+  firenze:{src:'assets/background/city-firenze.webp?v=49',credit:'지도 © OpenStreetMap contributors'},
+  zurich:{src:'assets/background/city-zurich.webp?v=49',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
+};
+function loadCity(key){const c=CITY_BG[key];if(c&&!c.img){c.img=new Image();c.img.onerror=()=>{c.img=null};c.img.src=c.src}return c}
 let W,H,DPR;
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
@@ -42,7 +49,11 @@ const STAGE_PLAN=[
   {name:'강변 둔치',icon:'🌿',kind:'ground',x:.52,depth:-90,mapU:.12,mapV:.57,targetW:88,wind:.95,dropAlt:900,flareMin:26,flareMax:66,focus:'강변 표적 · 옆바람과 거리를 맞춰요'},
   {name:'옥상 공터',icon:'🏠',kind:'roof',x:.52,depth:110,mapU:.75,mapV:.54,targetW:80,wind:.95,dropAlt:1100,flareMin:28,flareMax:64,focus:'넓은 옥상 공터 · 지면 위치를 맞춰요'},
   {name:'옥상 한쪽 공터',icon:'🏠',kind:'roof',x:.67,depth:-125,mapU:.75,mapV:.54,targetW:68,wind:1.08,dropAlt:850,flareMin:30,flareMax:62,focus:'한쪽 공터 표적 · 앞뒤 거리도 조절해요'},
-  {name:'돌풍 부는 옥상',icon:'🏠',kind:'roof',x:.37,depth:150,mapU:.75,mapV:.54,targetW:60,wind:1.20,dropAlt:1200,flareMin:34,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 부는 옥상 · 바람과 앞뒤 위치를 맞춰요'}
+  {name:'돌풍 부는 옥상',icon:'🏠',kind:'roof',x:.37,depth:150,mapU:.75,mapV:.54,targetW:60,wind:1.20,dropAlt:1200,flareMin:34,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 부는 옥상 · 바람과 앞뒤 위치를 맞춰요'},
+  {name:'피렌체 시뇨리아 광장',icon:'🇮🇹',city:'firenze',kind:'ground',x:.50,depth:90,mapU:.525,mapV:.437,targetW:76,wind:.90,dropAlt:1200,flareMin:28,flareMax:64,focus:'피렌체 · 지붕 사이 광장에 내려요'},
+  {name:'피렌체 아르노강',icon:'🇮🇹',city:'firenze',kind:'buoy',x:.50,depth:-90,mapU:.45,mapV:.680,targetW:70,moveAmp:.05,moveRate:.8,wind:1.0,dropAlt:1050,flareMin:30,flareMax:62,focus:'피렌체 · 강물 위 움직이는 부표를 노려요'},
+  {name:'취리히 오페라 광장',icon:'🇨🇭',city:'zurich',kind:'ground',x:.55,depth:120,mapU:.90,mapV:.627,targetW:70,wind:1.05,dropAlt:1200,flareMin:30,flareMax:62,focus:'취리히 · 호숫가 광장에 내려요'},
+  {name:'취리히 호수',icon:'🇨🇭',city:'zurich',kind:'buoy',x:.48,depth:-120,mapU:.50,mapV:.720,targetW:64,moveAmp:.08,moveRate:.9,wind:1.15,dropAlt:1200,flareMin:32,flareMax:60,gusts:true,weather:'wind',focus:'취리히 · 호수 돌풍 속 부표를 노려요'}
 ];
 function getStageSite(stage){return {...STAGE_PLAN[clamp(stage-1,0,STAGE_PLAN.length-1)]}}
 const WEATHERS=[
@@ -80,7 +91,7 @@ for(let i=0;i<8;i++)clouds.push({x:Math.random()*400,y:Math.random()*800,s:rnd(.
 
 function newJump(){
   const s=G.stage,ch=CHARS[0];
-  gear=PARACHUTES[0];site=getStageSite(s);weather=site.weather==='wind'?WEATHERS[1]:WEATHERS[0];
+  gear=PARACHUTES[0];site=getStageSite(s);for(let i=0;i<3;i++)loadCity(STAGE_PLAN[s-1+i]?.city);weather=site.weather==='wind'?WEATHERS[1]:WEATHERS[0];
   const dir=Math.random()<.5?1:-1;
   plane={x:dir>0?W*.12:W*.88,y:PLANE_Y,vx:dir*Math.min(240,150+s*8)};
   const baseWind=(Math.random()<.5?-1:1)*Math.min(14+s*9,100)*rnd(.75,1.15)*site.wind;
@@ -328,9 +339,11 @@ function mapProject(wx,wy,worldDepth=0){
 function drawAerialMap(amount=1){
   const cam=islandCamera(),player=mapPlayerImagePoint(cam);
   ctx.save();ctx.globalAlpha=amount;
-  if(islandBG.complete&&islandBG.naturalWidth){
-    const left=W/2-(player.x-cam.left)*cam.zoom,top=cam.anchorY-(player.y-cam.top)*cam.zoom;
-    ctx.drawImage(islandBG,left,top,cam.drawW*cam.zoom,cam.drawH*cam.zoom);
+  const bg=site.city?CITY_BG[site.city].img:islandBG;
+  if(bg&&bg.complete&&bg.naturalWidth){
+    const left=W/2-(player.x-cam.left)*cam.zoom,top=cam.anchorY-(player.y-cam.top)*cam.zoom,mw=cam.drawW*cam.zoom,mh=cam.drawH*cam.zoom;
+    const o=site.city?CITY_OVER:[0,1,0,1];
+    ctx.drawImage(bg,left+o[0]*mw,top+o[2]*mh,(o[1]-o[0])*mw,(o[3]-o[2])*mh);
   }else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9bd2f0');g.addColorStop(1,'#8ccf7b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   ctx.restore();
   if(P.state==='chute'&&wind.gusts){for(const gust of wind.gusts){if(gust.entered)continue;const wy=GROUND-22-gust.alt/MAXALT*(GROUND-22-START_Y);if(wy<=P.y)continue;const q=mapProject(W/2,wy);if(q.y<72||q.y>H*.88)continue;ctx.save();ctx.globalAlpha=.34;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(W*.16,q.y);ctx.quadraticCurveTo(W*.5,q.y+Math.sin(t*2+gust.alt)*10,W*.84,q.y);ctx.stroke();ctx.setLineDash([]);txt('돌풍 예상',W*.5,q.y-13,11,'#fff','center',false);ctx.restore()}}
@@ -557,11 +570,11 @@ function draw(){
   }
   for(const p of parts){const q=mapView>0?mapProject(p.x,p.y):{x:p.x,y:p.y-camY,scale:1};ctx.globalAlpha=Math.min(1,p.life*2);ell(q.x,q.y,p.s*q.scale,p.s*q.scale,p.c)}ctx.globalAlpha=1;
   for(const p of popups){ctx.globalAlpha=1-p.t/1.1;txt(p.text,p.x,p.y-p.t*40,p.size,p.col)}ctx.globalAlpha=1;
-  ctx.restore();drawWeatherFX();drawHUD();drawButton();if(P.state==='landed')drawCard();
+  ctx.restore();drawWeatherFX();drawHUD();drawButton();if(site.city)txt(CITY_BG[site.city].credit,W/2,H-12,9,'#5b5149');if(P.state==='landed')drawCard();
 }
 // ---------- 입력 ----------
 function action(x,y){
-  if(G.phase==='title'){G.stage=1;G.total=0;newJump();return true}
+  if(G.phase==='title'){G.stage=clamp(parseInt(new URLSearchParams(location.search).get('stage'))||1,1,STAGE_PLAN.length);G.total=0;newJump();return true}
   if(P.state==='plane'){jump();return true}
   if(P.state==='fall'&&(x==null||Math.hypot(x-W/2,y-H*.83)<Math.min(76,W*.2))){openChute();return true}
   if(P.state==='chute'){const a=alt(P.y),bx=W*.84,by=H*.75,r=Math.min(52,W*.13);if(a<=90&&a>12&&Math.hypot(x-bx,y-by)<r){if(!P.flareUsed){P.flareUsed=true;P.flareAt=a;P.flareGood=a<=site.flareMax&&a>=site.flareMin;P.flare=1;P.flareHold=.52;P.flareCallout=true;if(P.flareGood){pop('타이밍 성공!',W/2,H*.42-52,'#ff5c8a',21);sfx(760,.14,'triangle',.12,220);buzz(18)}else{pop(a>site.flareMax?'조금 빨라요!':'조금 늦었어요!',W/2,H*.42-52,'#f0a13d',19);sfx(430,.12,'triangle',.1,-80)}}return true}}
