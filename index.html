@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v49-real-cities">
+<meta name="game-build" content="v50-cities-first">
 <title>둥실둥실 낙하대 · 스테이지별 비행 리듬</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -55,6 +55,9 @@ const STAGE_PLAN=[
   {name:'취리히 오페라 광장',icon:'🇨🇭',city:'zurich',kind:'ground',x:.55,depth:120,mapU:.90,mapV:.627,targetW:70,wind:1.05,dropAlt:1200,flareMin:30,flareMax:62,focus:'취리히 · 호숫가 광장에 내려요'},
   {name:'취리히 호수',icon:'🇨🇭',city:'zurich',kind:'buoy',x:.48,depth:-120,mapU:.50,mapV:.720,targetW:64,moveAmp:.08,moveRate:.9,wind:1.15,dropAlt:1200,flareMin:32,flareMax:60,gusts:true,weather:'wind',focus:'취리히 · 호수 돌풍 속 부표를 노려요'}
 ];
+// 도시 스테이지를 앞으로 옮긴다. id는 원래 번호라서 기존 최고 기록이 그대로 이어진다.
+STAGE_PLAN.forEach((v,i)=>v.id=i+1);STAGE_PLAN.push(...STAGE_PLAN.splice(0,6));
+loadCity('firenze'); // 첫 화면에서 미리 받아 둔다
 function getStageSite(stage){return {...STAGE_PLAN[clamp(stage-1,0,STAGE_PLAN.length-1)]}}
 const WEATHERS=[
   {name:'맑음',icon:'☀',wind:0.9,fall:1,dive:0.96,flare:1,open:0.96,gust:0.72,kind:'clear'},
@@ -133,7 +136,7 @@ function land(){
   const multiplier=s&&P.openAlt!==null&&P.openAlt<BONUS_ALT?1.5:1;
   const missCM=Math.round(d/Math.max(1,W)*3000);
   let bestCM=null,newBest=false;
-  if(s&&acc>0){try{const key=`parachute-best-cm-stage-${G.stage}`,old=localStorage.getItem(key);bestCM=old===null?null:Number(old);newBest=bestCM===null||missCM<bestCM;if(newBest){bestCM=missCM;localStorage.setItem(key,String(bestCM))}}catch(e){bestCM=missCM}}
+  if(s&&acc>0){try{const key=`parachute-best-cm-stage-${site.id}`,old=localStorage.getItem(key);bestCM=old===null?null:Number(old);newBest=bestCM===null||missCM<bestCM;if(newBest){bestCM=missCM;localStorage.setItem(key,String(bestCM))}}catch(e){bestCM=missCM}}
   const pts=s?Math.round((acc+starPts+windPts+(soft&&acc>0?20:0))*multiplier)+Math.min(bold,100):Math.floor((starPts+windPts)/2);
   const rating=!s?0:(acc===100&&soft?3:acc===100?2:acc>0?1:0);
   P.result={safe:s,soft,rating,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
@@ -343,7 +346,11 @@ function drawAerialMap(amount=1){
   if(bg&&bg.complete&&bg.naturalWidth){
     const left=W/2-(player.x-cam.left)*cam.zoom,top=cam.anchorY-(player.y-cam.top)*cam.zoom,mw=cam.drawW*cam.zoom,mh=cam.drawH*cam.zoom;
     const o=site.city?CITY_OVER:[0,1,0,1];
-    ctx.drawImage(bg,left+o[0]*mw,top+o[2]*mh,(o[1]-o[0])*mw,(o[3]-o[2])*mh);
+    const x=left+o[0]*mw,y=top+o[2]*mh,w=(o[1]-o[0])*mw,h=(o[3]-o[2])*mh;
+    ctx.drawImage(bg,x,y,w,h);
+    // 지도 끝이 보이면 좌우 반전한 지도를 이어 붙여 빈 띠를 막는다.
+    if(site.city){if(x>0){ctx.save();ctx.scale(-1,1);ctx.drawImage(bg,-x,y,w,h);ctx.restore()}
+      if(x+w<W){ctx.save();ctx.scale(-1,1);ctx.drawImage(bg,-(x+2*w),y,w,h);ctx.restore()}}
   }else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9bd2f0');g.addColorStop(1,'#8ccf7b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   ctx.restore();
   if(P.state==='chute'&&wind.gusts){for(const gust of wind.gusts){if(gust.entered)continue;const wy=GROUND-22-gust.alt/MAXALT*(GROUND-22-START_Y);if(wy<=P.y)continue;const q=mapProject(W/2,wy);if(q.y<72||q.y>H*.88)continue;ctx.save();ctx.globalAlpha=.34;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(W*.16,q.y);ctx.quadraticCurveTo(W*.5,q.y+Math.sin(t*2+gust.alt)*10,W*.84,q.y);ctx.stroke();ctx.setLineDash([]);txt('돌풍 예상',W*.5,q.y-13,11,'#fff','center',false);ctx.restore()}}
@@ -502,14 +509,16 @@ function drawCard(){
   ctx.restore();
 }
 function drawTitle(){
-  if(islandBG.complete&&islandBG.naturalWidth){const scale=Math.max(W/islandBG.naturalWidth,H/islandBG.naturalHeight),dw=islandBG.naturalWidth*scale,dh=islandBG.naturalHeight*scale;ctx.drawImage(islandBG,(W-dw)/2,(H-dh)/2,dw,dh)}
+  const city=CITY_BG.firenze.img;
+  if(city&&city.complete&&city.naturalWidth){const k=Math.max(W/941,H/1670),mw=941*k,mh=1670*k,o=CITY_OVER;ctx.drawImage(city,(W-mw)/2+o[0]*mw,(H-mh)/2+o[2]*mh,(o[1]-o[0])*mw,(o[3]-o[2])*mh)}
+  else if(islandBG.complete&&islandBG.naturalWidth){const scale=Math.max(W/islandBG.naturalWidth,H/islandBG.naturalHeight),dw=islandBG.naturalWidth*scale,dh=islandBG.naturalHeight*scale;ctx.drawImage(islandBG,(W-dw)/2,(H-dh)/2,dw,dh)}
   else{const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#a9dcff');sky.addColorStop(1,'#a9d789');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)}
   ctx.fillStyle='rgba(255,247,225,.36)';ctx.fillRect(0,0,W,H);
   drawCloud(W*.18,H*.25,.72);drawCloud(W*.83,H*.39,.55);
   drawPlane(W*.73,H*.34,1,.48);drawFreefallBear(W*.31,H*.48,-.08,.40);
   rr(W*.10,H*.065,W*.80,H*.19,28);ctx.fillStyle='rgba(255,250,238,.95)';ctx.fill();ctx.strokeStyle='rgba(132,93,63,.30)';ctx.lineWidth=2;ctx.stroke();
   txt('둥실둥실',W/2,H*.12,23,'#bf7149','center',false);txt('낙하대',W/2,H*.195,34,'#74482f','center',false);
-  txt('장소와 높이가 달라지는 착지 도전!',W/2,H*.64,15,'#624b3e');
+  txt('세계 도시로 떠나는 착지 도전!',W/2,H*.64,15,'#624b3e');if(city&&city.complete&&city.naturalWidth)txt(CITY_BG.firenze.credit,W/2,H-12,9,'#5b5149');
   rr(W*.18,H*.725,W*.64,60,25);ctx.fillStyle='#f27d75';ctx.fill();ctx.strokeStyle='#a75049';ctx.lineWidth=2;ctx.stroke();
   txt('탭해서 출발!',W/2,H*.725+30,20,'#fff','center',false);
   rr(W*.15,H*.825,W*.70,45,20);ctx.fillStyle='rgba(255,250,238,.88)';ctx.fill();
