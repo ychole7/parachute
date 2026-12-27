@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v53-landmarks">
+<meta name="game-build" content="v54-perspective">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -67,16 +67,16 @@ const PARACHUTES=[
   {name:'주황 아이보리 캐노피',desc:'기본 캐노피',control:1,wind:1,fall:1,flare:1,open:1,wing:1,panels:6}
 ];
 const STAGE_PLAN=[
-  {name:'목장 운동장',icon:'🐄',kind:'pasture',x:.52,depth:0,mapU:0.6,mapV:0.66,targetW:42,wind:.50,dropAlt:1200,flareMin:24,flareMax:68,focus:'넓은 목장 표적 · 조종과 착지 익히기'},
-  {name:'목장 바깥 공터',icon:'🌼',kind:'pasture',x:.38,depth:100,mapU:0.48,mapV:0.74,targetW:40,wind:.62,dropAlt:1000,flareMin:24,flareMax:68,focus:'옆 공터 표적 · 앞뒤 방향도 조절해요'},
-  {name:'강변 둔치',icon:'🌿',kind:'ground',x:.52,depth:-90,mapU:0.38,mapV:0.655,targetW:38,wind:.95,dropAlt:900,flareMin:26,flareMax:66,focus:'강변 표적 · 옆바람과 거리를 맞춰요'},
-  {name:'풍차 아래 들판',icon:'🌾',kind:'ground',x:.52,depth:110,mapU:0.62,mapV:0.535,targetW:37,wind:.95,dropAlt:1100,flareMin:28,flareMax:64,focus:'풍차 아래 · 앞뒤 거리를 맞춰요'},
-  {name:'바닷가 들판',icon:'🌊',kind:'ground',x:.67,depth:-125,mapU:0.77,mapV:0.64,targetW:35,wind:1.08,dropAlt:850,flareMin:30,flareMax:62,focus:'바닷가 · 옆바람을 조심해요'},
-  {name:'돌풍 부는 들판',icon:'💨',kind:'ground',x:.37,depth:150,mapU:0.64,mapV:0.75,targetW:34,wind:1.20,dropAlt:1200,flareMin:34,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 속 들판 · 바람과 앞뒤 위치를 맞춰요'},
-  {name:'피렌체 시뇨리아 광장',icon:'🇮🇹',city:'firenze',kind:'ground',x:.50,depth:90,mapU:0.525,mapV:0.569,targetW:38,wind:.90,dropAlt:1200,flareMin:28,flareMax:64,focus:'피렌체 · 지붕 사이 광장에 내려요'},
-  {name:'피렌체 아르노강',icon:'🇮🇹',city:'firenze',kind:'buoy',x:.50,depth:-90,mapU:0.45,mapV:0.786,targetW:38,moveAmp:.05,moveRate:.8,wind:1.0,dropAlt:1050,flareMin:30,flareMax:62,focus:'피렌체 · 강물 위 움직이는 부표를 노려요'},
-  {name:'취리히 오페라 광장',icon:'🇨🇭',city:'zurich',kind:'ground',x:.55,depth:120,mapU:0.9,mapV:0.768,targetW:36,wind:1.05,dropAlt:1200,flareMin:30,flareMax:62,focus:'취리히 · 호숫가 광장에 내려요'},
-  {name:'취리히 호수',icon:'🇨🇭',city:'zurich',kind:'buoy',x:.48,depth:-120,mapU:0.5,mapV:0.819,targetW:35,moveAmp:.08,moveRate:.9,wind:1.15,dropAlt:1200,flareMin:32,flareMax:60,gusts:true,weather:'wind',focus:'취리히 · 호수 돌풍 속 부표를 노려요'}
+  {name:'목장 운동장',icon:'🐄',kind:'pasture',x:.52,depth:0,mapU:0.6,mapV:0.66,targetW:34,wind:.50,dropAlt:1200,flareMin:24,flareMax:68,focus:'넓은 목장 표적 · 조종과 착지 익히기'},
+  {name:'목장 바깥 공터',icon:'🌼',kind:'pasture',x:.38,depth:100,mapU:0.48,mapV:0.74,targetW:32,wind:.62,dropAlt:1000,flareMin:24,flareMax:68,focus:'옆 공터 표적 · 앞뒤 방향도 조절해요'},
+  {name:'강변 둔치',icon:'🌿',kind:'ground',x:.52,depth:-90,mapU:0.38,mapV:0.655,targetW:30,wind:.95,dropAlt:900,flareMin:26,flareMax:66,focus:'강변 표적 · 옆바람과 거리를 맞춰요'},
+  {name:'풍차 아래 들판',icon:'🌾',kind:'ground',x:.52,depth:110,mapU:0.62,mapV:0.535,targetW:29,wind:.95,dropAlt:1100,flareMin:28,flareMax:64,focus:'풍차 아래 · 앞뒤 거리를 맞춰요'},
+  {name:'바닷가 들판',icon:'🌊',kind:'ground',x:.67,depth:-125,mapU:0.77,mapV:0.64,targetW:28,wind:1.08,dropAlt:850,flareMin:30,flareMax:62,focus:'바닷가 · 옆바람을 조심해요'},
+  {name:'돌풍 부는 들판',icon:'💨',kind:'ground',x:.37,depth:150,mapU:0.64,mapV:0.75,targetW:28,wind:1.20,dropAlt:1200,flareMin:34,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 속 들판 · 바람과 앞뒤 위치를 맞춰요'},
+  {name:'피렌체 시뇨리아 광장',icon:'🇮🇹',city:'firenze',kind:'ground',x:.50,depth:90,mapU:0.525,mapV:0.569,targetW:30,wind:.90,dropAlt:1200,flareMin:28,flareMax:64,focus:'피렌체 · 지붕 사이 광장에 내려요'},
+  {name:'피렌체 아르노강',icon:'🇮🇹',city:'firenze',kind:'buoy',x:.50,depth:-90,mapU:0.45,mapV:0.786,targetW:30,moveAmp:.05,moveRate:.8,wind:1.0,dropAlt:1050,flareMin:30,flareMax:62,focus:'피렌체 · 강물 위 움직이는 부표를 노려요'},
+  {name:'취리히 오페라 광장',icon:'🇨🇭',city:'zurich',kind:'ground',x:.55,depth:120,mapU:0.9,mapV:0.768,targetW:29,wind:1.05,dropAlt:1200,flareMin:30,flareMax:62,focus:'취리히 · 호숫가 광장에 내려요'},
+  {name:'취리히 호수',icon:'🇨🇭',city:'zurich',kind:'buoy',x:.48,depth:-120,mapU:0.5,mapV:0.819,targetW:28,moveAmp:.08,moveRate:.9,wind:1.15,dropAlt:1200,flareMin:32,flareMax:60,gusts:true,weather:'wind',focus:'취리히 · 호수 돌풍 속 부표를 노려요'}
 ];
 // 도시 스테이지를 앞으로 옮긴다. id는 원래 번호라서 기존 최고 기록이 그대로 이어진다.
 STAGE_PLAN.forEach((v,i)=>v.id=i+1);STAGE_PLAN.push(...STAGE_PLAN.splice(0,6));
@@ -163,9 +163,9 @@ function land(){
   const soft=s&&P.flareGood&&P.vy<120;
   let acc=0,label;
   if(!s)label=site.kind==='pasture'?'공터 밖에 착지!':site.kind==='buoy'?'부표를 놓쳤어요!':site.kind==='roof'?'옥상 밖으로 벗어났어요!':'착지 구역을 벗어났어요!';
-  else if(d<target.w*.18){acc=100;label='퍼펙트!'}
-  else if(d<target.w*.34){acc=60;label='좋아요!'}
-  else if(d<target.w*.58){acc=30;label='아슬아슬!'}
+  else if(d<target.w*.23){acc=100;label='퍼펙트!'}
+  else if(d<target.w*.40){acc=60;label='좋아요!'}
+  else if(d<target.w*.62){acc=30;label='아슬아슬!'}
   else label=site.kind==='buoy'?'부표를 놓쳤어요':site.kind==='roof'?'옥상 표적을 벗어났어요':'표적에서 벗어났어요';
   const bold=(s&&acc>0&&P.openAlt<BONUS_ALT)?Math.round(clamp((BONUS_ALT-P.openAlt)/Math.max(40,BONUS_ALT-dangerThreshold())*100,0,100)):0;
   const starPts=P.stars*10,windPts=P.gustPts||0;
@@ -348,6 +348,10 @@ const MAP_TARGET_U=.52,MAP_TARGET_V=.68;
 // 지도 그림 기준: 하강하는 동안 지도에서 내려오는 거리, 앞뒤 1만큼이 지도에서 차지하는 높이, 지면 원의 기울기
 const DESCENT=.40,DEPTH_V=.00056,TILT=.66;
 function groundDist(dx,dz){const c=islandCamera();return Math.hypot(dx,dz*DEPTH_V*c.drawH/(c.drawW/W)/TILT)}
+// 원근 시점: 화면 아래(가까운 곳)는 크게, 위(먼 곳)는 작게. 내려갈수록 카메라가 눕는다.
+const CAM_H=380;
+function viewTilt(){return .62*Math.pow(1-clamp(alt(P.y)/MAXALT,0,1),2.2)}
+function persp(x,y,gy){const k=1/Math.max(.35,1-viewTilt()*(y-gy)/H);return {x:W/2+(x-W/2)*k,y:gy+(y-gy)*k,k}}
 function playerScreenY(){
   const near=1-clamp(alt(P.y)/MAXALT,0,1);
   return H*(.29+.045*near);
@@ -357,7 +361,8 @@ function islandCamera(){
   const baseScale=Math.max(W/iw,H/ih),drawW=iw*baseScale,drawH=ih*baseScale;
   const left=(W-drawW)/2,top=(H-drawH)/2;
   const progress=P?1-clamp(alt(P.y)/MAXALT,0,1):0;
-  const zoom=1+1.85*Math.pow(progress,2.5),anchorY=playerScreenY();
+  // 실제 카메라처럼 배율이 고도에 반비례한다: 땅에 가까울수록 빠르게 다가온다.
+  const zoom=(MAXALT+CAM_H)/(MAXALT*(1-progress)+CAM_H),anchorY=playerScreenY();
   return {iw,ih,baseScale,drawW,drawH,left,top,zoom,anchorY};
 }
 function mapImagePoint(wx,wy,cam){
@@ -378,26 +383,30 @@ function mapProject(wx,wy,worldDepth=0){
   const nearCue=Math.pow(proximity,1.65)*Math.pow(depth,.72);
   const baseGroundOffset=Math.min(48,H*.06);
   const groundPerspective=baseGroundOffset+H*.29*nearCue;
-  const perspectiveScale=cam.zoom*(1+.12*nearCue);
-  return {x:W/2+(p.x-player.x)*perspectiveScale,y:cam.anchorY+(p.y-player.y)*perspectiveScale+groundPerspective,scale:perspectiveScale,depth};
+  const gy=cam.anchorY+groundPerspective,q=persp(W/2+(p.x-player.x)*cam.zoom,gy+(p.y-player.y)*cam.zoom,gy);
+  return {x:q.x,y:q.y,scale:cam.zoom*q.k,depth};
 }
 // 섬 지도 바깥은 구름바다로 덮는다.
-function mapEdgeClouds(x,y,w,h){
-  const mist=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(214,239,250,0)');g.addColorStop(.75,'rgba(222,243,252,.97)');g.addColorStop(1,'#e2f5fd');ctx.fillStyle=g;ctx.fillRect(rx,ry,rw,rh)};
-  const puff=(px,py,i)=>drawCloud(px+Math.sin(t*.5+i)*5,py,.95+.35*Math.sin(i*2.3)**2);
-  const R=x+w,B=y+h;
-  if(R<W+20){mist(R-70,0,R,0,R-70,0,W-R+90,H);for(let i=0;i<H/62+1;i++)puff(R-6+(i%2)*16,i*62,i)}
-  if(x>-20){mist(x+70,0,x,0,-20,0,x+90,H);for(let i=0;i<H/62+1;i++)puff(x+6-(i%2)*16,i*62,i)}
-  if(y>-20){mist(0,y+70,0,y,0,-20,W,y+90);for(let i=0;i<W/78+1;i++)puff(i*78,y+4-(i%2)*12,i+3)}
-  if(B<H+20){mist(0,B-70,0,B,0,B-70,W,H-B+90);for(let i=0;i<W/78+1;i++)puff(i*78,B-4+(i%2)*12,i+5)}
+function mapEdgeClouds(x,y,w,h,gy){
+  const pt=(a,b)=>persp(a,b,gy),R=x+w,B=y+h,ya=Math.max(y,-H*1.6),yb=Math.min(B,H*1.2);
+  const side=(p,q,ox,oy)=>{ // 가장자리 바깥을 하늘빛으로 채우고 경계를 부드럽게
+    const a=pt(...p),b=pt(...q);ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(226,245,253,.20)';for(const z of[96,72,50,30]){ctx.lineWidth=z;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+    ctx.fillStyle='#e2f5fd';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x+ox,b.y+oy);ctx.lineTo(a.x+ox,a.y+oy);ctx.fill();ctx.restore();
+    const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/64);for(let i=0;i<=n;i++){const u=i/n,cx=a.x+(b.x-a.x)*u+Math.sin(t*.5+i)*5+(ox?Math.sign(ox)*(i%2)*14:0),cy=a.y+(b.y-a.y)*u;if(cx>-70&&cx<W+70&&cy>-50&&cy<H+50)drawCloud(cx,cy,.95+.35*Math.sin(i*2.3)**2)}
+  };
+  const see=(p,q,f)=>f(pt(...p))||f(pt(...q)),m=60;
+  if(see([R,ya],[R,yb],p=>p.x<W+m))side([R,ya],[R,yb],W*3,0);
+  if(see([x,ya],[x,yb],p=>p.x>-m))side([x,ya],[x,yb],-W*3,0);
+  if(pt(W/2,y).y>-m)side([x-W*2,y],[R+W*2,y],0,-H*2);
+  if(pt(W/2,B).y<H+m)side([x-W*2,B],[R+W*2,B],0,H*2);
 }
-let mapView0=null;
+let mapView0=null,stripStep=3;
 function drawLandmarks(){
   if(!mapView0||P.state==='landed')return;
   const a=clamp((alt(P.y)-260)/160,0,1);if(a<=0)return;
-  const {left,top,mw,mh}=mapView0,used=[];
+  const {left,top,mw,mh,gy}=mapView0,used=[];
   for(const [name,u,v] of LANDMARKS[site.city||'island']){
-    const x=left+u*mw,y=top+v*mh,w=textW(name,12)+20;
+    const z=persp(left+u*mw,top+v*mh,gy),x=z.x,y=z.y,w=textW(name,12)+20;
     if(y<ST+104||y>H*.72||x<10||x>W-12)continue;
     const tx=clamp(x,w/2+6,W-w/2-(P.state==='plane'?6:44)),bx=[tx-w/2,y-34,w,23];if(used.some(q=>bx[0]<q[0]+q[2]+4&&q[0]<bx[0]+bx[2]+4&&bx[1]<q[1]+q[3]+3&&q[1]<bx[1]+bx[3]+3))continue;used.push(bx);
     ctx.save();ctx.globalAlpha=a*.96;ctx.beginPath();ctx.moveTo(x-5,y-13);ctx.lineTo(x+5,y-13);ctx.lineTo(x,y-5);ctx.closePath();ctx.fillStyle='#5a3a2a';ctx.fill();
@@ -410,20 +419,32 @@ function drawAerialMap(amount=1){
   const bg=site.city?CITY_BG[site.city].img:islandBG;
   if(bg&&bg.complete&&bg.naturalWidth){
     // 표적과 같은 투영으로 그려야 표적이 땅에 붙어 있다.
-    const cue=Math.pow(1-clamp(alt(P.y)/MAXALT,0,1),1.65),S=cam.zoom*(1+.12*cue),gy=cam.anchorY+Math.min(48,H*.06)+H*.29*cue;
+    const cue=Math.pow(1-clamp(alt(P.y)/MAXALT,0,1),1.65),S=cam.zoom,gy=cam.anchorY+Math.min(48,H*.06)+H*.29*cue;
     const left=W/2-(player.x-cam.left)*S,top=gy-(player.y-cam.top)*S,mw=cam.drawW*S,mh=cam.drawH*S;
     const o=site.city?CITY_OVER:[0,1,0,1];
     const x=left+o[0]*mw,y=top+o[2]*mh,w=(o[1]-o[0])*mw,h=(o[3]-o[2])*mh;
-    // 지도 끝이 보이면 뒤집은 지도를 이어 붙여 빈 띠를 막는다.
-    for(const i of[0,-1,1])for(const j of[0,-1,1]){
-      if((i||j)&&!site.city)continue;
-      const X=x+i*w,Y=y+j*h;if(X>=W||X+w<=0||Y>=H||Y+h<=0)continue;
-      ctx.save();ctx.translate(i?2*X+w:0,j?2*Y+h:0);ctx.scale(i?-1:1,j?-1:1);ctx.drawImage(bg,X,Y,w,h);ctx.restore();
+    const near=P.state==='landed'?1:clamp((430-alt(P.y))/150,0,1),c=CLOSE[site.id],cl=near>0&&loadClose(site.id),close=cl&&cl.complete&&cl.naturalWidth?cl:null;
+    const tilt=viewTilt(),iw=bg.naturalWidth,ih=bg.naturalHeight,wrap=!!site.city,n=stripStep;
+    // 가로로 얇게 잘라 줄마다 배율을 달리해 원근을 만든다.
+    ctx.globalAlpha=1;
+    for(let sy=0;sy<H;sy+=n){
+      const d0=(sy-gy)/H,d1=(sy+n-gy)/H,f0=gy+H*d0/(1+tilt*d0),f1=gy+H*d1/(1+tilt*d1),k=1+tilt*(d0+d1)/2;
+      let a=(f0-y)/h,b=(f1-y)/h;const X=W/2+(x-W/2)*k,D=w*k;
+      if(a<0||b>1){if(!wrap){if(b<=0||a>=1)continue;a=Math.max(0,a);b=Math.min(1,b)}else{if(a<0){const m=-a;a=Math.max(0,-b);b=m}else{const m=2-a;a=Math.max(0,2-b);b=Math.min(1,m)}}}
+      const sh=Math.max(.5,(b-a)*ih),st=clamp(a*ih,0,ih-sh);
+      // 화면에 보이는 가로 부분만 그린다.
+      const u0=Math.max(0,-X/D),u1=Math.min(1,(W-X)/D);if(u1>u0)ctx.drawImage(bg,u0*iw,st,(u1-u0)*iw,sh,X+u0*D,sy,(u1-u0)*D,n+.6);
+      if(wrap&&X>0){ctx.save();ctx.scale(-1,1);ctx.drawImage(bg,0,st,Math.min(1,X/D)*iw,sh,-X,sy,Math.min(D,X),n+.6);ctx.restore()}
+      if(wrap&&X+D<W){const g=W-X-D;ctx.save();ctx.scale(-1,1);ctx.drawImage(bg,iw*(1-Math.min(1,g/D)),st,Math.min(1,g/D)*iw,sh,-(X+D+Math.min(D,g)),sy,Math.min(D,g),n+.6);ctx.restore()}
+      if(close){const v0=(f0-top)/mh,v1=(f1-top)/mh,L=c[4]-c[3],p=(v0-c[3])/L,q=(v1-c[3])/L;
+        if(p>=0&&q<=1){const cx=W/2+(left+c[1]*mw-W/2)*k,cw=(c[2]-c[1])*mw*k,e0=Math.max(0,-cx/cw),e1=Math.min(1,(W-cx)/cw);
+          if(e1>e0){ctx.globalAlpha=near;ctx.drawImage(close,e0*close.naturalWidth,p*close.naturalHeight,(e1-e0)*close.naturalWidth,Math.max(.5,(q-p)*close.naturalHeight),cx+e0*cw,sy,(e1-e0)*cw,near<1?n:n+.6);ctx.globalAlpha=1}}}
     }
-    if(!site.city)mapEdgeClouds(x,y,w,h);
-    const near=P.state==='landed'?1:clamp((430-alt(P.y))/150,0,1),c=CLOSE[site.id],im=near>0&&loadClose(site.id);
-    if(im&&im.complete&&im.naturalWidth){ctx.save();ctx.globalAlpha=amount*near;ctx.drawImage(im,left+c[1]*mw,top+c[3]*mh,(c[2]-c[1])*mw,(c[4]-c[3])*mh);ctx.restore()}
-    mapView0={left,top,mw,mh};
+    if(!site.city)mapEdgeClouds(x,y,w,h,gy);
+    if(amount<1){ctx.fillStyle=`rgba(176,217,246,${(1-amount).toFixed(3)})`;ctx.fillRect(0,0,W,H)}
+    // 먼 곳은 옅은 공기층으로 흐려진다.
+    const hz=.62*tilt/.62;if(hz>.02){const g=ctx.createLinearGradient(0,0,0,H*.52);g.addColorStop(0,`rgba(205,232,250,${(.80*hz).toFixed(3)})`);g.addColorStop(.45,`rgba(214,236,250,${(.34*hz).toFixed(3)})`);g.addColorStop(1,'rgba(220,240,252,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H*.52)}
+    mapView0={left,top,mw,mh,gy};
   }else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9bd2f0');g.addColorStop(1,'#8ccf7b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   ctx.restore();
   if(P.state==='chute'&&wind.gusts){for(const gust of wind.gusts){if(gust.entered)continue;const wy=GROUND-22-gust.alt/MAXALT*(GROUND-22-START_Y);if(wy<=P.y)continue;const q=mapProject(W/2,wy);if(q.y<72||q.y>H*.88)continue;ctx.save();ctx.globalAlpha=.34;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(W*.16,q.y);ctx.quadraticCurveTo(W*.5,q.y+Math.sin(t*2+gust.alt)*10,W*.84,q.y);ctx.stroke();ctx.setLineDash([]);txt('돌풍 예상',W*.5,q.y-13,11,'#fff','center',false);ctx.restore()}}
@@ -765,13 +786,15 @@ function draw(){
     const routeVisible=stars.filter(s=>!s.got&&s.y>P.y+18).sort((a,b)=>a.y-b.y);
     if(routeVisible.length){ctx.save();ctx.globalAlpha=.48*mapView;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff4bd';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(W/2,cy+18);for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);ctx.lineTo(q.x,q.y)}ctx.stroke();ctx.strokeStyle='#f5bd4d';ctx.lineWidth=2.5;ctx.setLineDash([3,9]);ctx.beginPath();ctx.moveTo(W/2,cy+18);for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);ctx.lineTo(q.x,q.y)}ctx.stroke();ctx.restore()}
     for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);if(q.y>-30&&q.y<H+30)drawStar(q.x,q.y+Math.sin(t*3+s.x)*2,10*q.scale,t)}
-    if(P.state==='chute'&&alt(P.y)<80){
-      const q=mapProject(P.x,GROUND-22,P.depth),a=1-clamp(alt(P.y)/80,0,1),pulse=.5+.5*Math.sin(t*8);
-      ctx.save();ctx.globalAlpha=mapView*(.18+.34*a);ell(q.x,q.y+5*q.scale,clamp(12+18*a,12,30)*q.scale,clamp(4+6*a,4,10)*q.scale,'rgba(61,57,48,.52)');
-      if(alt(P.y)<34){ctx.globalAlpha=mapView*(.16+.22*pulse);ctx.strokeStyle='#fff8db';ctx.lineWidth=2*q.scale;ctx.beginPath();ctx.ellipse(q.x,q.y+5*q.scale,(18+10*pulse)*q.scale,(5+3*pulse)*q.scale,0,0,Math.PI*2);ctx.stroke()}
-      ctx.restore();
-    }
     ctx.save();ctx.globalAlpha=mapView;drawTarget();ctx.restore();
+    // 땅에 비친 낙하산 그림자: 높을 땐 멀고 흐리게, 내려올수록 발밑으로 모이며 또렷해진다.
+    if((P.state==='chute'||P.state==='fall')&&alt(P.y)<420){
+      const h=alt(P.y),q=mapProject(P.x,GROUND-22,P.depth),n=1-h/420,ox=h*.26,oy=-h*.13,rw=P.state==='fall'?W*.07:W*.17*(.45+.55*P.chute)*(.62+.38*n);
+      ctx.save();ctx.translate(q.x+ox,q.y+oy);ctx.fillStyle='#2b1d14';
+      for(const [k,al] of[[1.2,.06],[1.08,.07],[.94,.08]]){ctx.globalAlpha=mapView*al*(.35+.95*n);ctx.beginPath();ctx.ellipse(0,0,rw*k,rw*k*.44,-.10,0,Math.PI*2);ctx.fill()}
+      ctx.restore();
+      if(h<150){const m=1-h/150;ctx.save();ctx.globalAlpha=mapView*.34*m;ell(q.x+ox*.35,q.y+oy*.35,W*.055*(1.5-.5*m),W*.055*(1.5-.5*m)*.55,'#2b1d14');ctx.restore()}
+    }
   }else{
     for(const s of stars)if(!s.got){const sy=s.y-camY;if(sy>-30&&sy<H+30)drawStar(s.x,sy+Math.sin(t*3+s.x)*3,12,t)}
     if(P.state==='fall'&&P.vy>450){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;for(let i=0;i<7;i++){const lx=(i*97+Math.floor(t*30)*53)%W,ly=((i*131-t*900)%H+H)%H;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx,ly+40);ctx.stroke()}}
@@ -835,12 +858,15 @@ addEventListener('keydown',e=>{audioInit();if(e.key==='ArrowLeft')input.left=tru
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')input.left=false;if(e.key==='ArrowRight')input.right=false;if(e.key==='ArrowUp')input.upKey=false;if(e.key==='ArrowDown')input.downKey=false});
 
 let last=performance.now();
+let cost=4;
 function loop(now){
   const dt=Math.min(.033,(now-last)/1000);last=now;updateUI(dt);
   // 착지 직전에는 시간을 살짝 늦춰 마지막 조종을 돕는다.
   const slow=G.phase==='play'&&P?.state==='chute'&&alt(P.y)<15?.5:1;
   if(!G.paused)update(dt*slow);
-  draw();drawFade();windSound();requestAnimationFrame(loop);
+  const t0=performance.now();draw();drawFade();windSound();
+  // 느린 기기에서는 줄 간격을 넓혀 부드러움을 지킨다.
+  cost+=(performance.now()-t0-cost)*.05;if(cost>13&&stripStep<6){stripStep++;cost=8}requestAnimationFrame(loop);
 }
 const direct=parseInt(new URLSearchParams(location.search).get('stage'));if(direct)startStage(clamp(direct,1,STAGE_PLAN.length));
 requestAnimationFrame(loop);
