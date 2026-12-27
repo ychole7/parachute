@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v54-perspective">
+<meta name="game-build" content="v55-calm-steering">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -226,14 +226,15 @@ function update(dt){
       const pilotBrake=gear.flare*weather.flare*P.ch.flare;
       const tv=(680-585*e-78*P.flare*pilotBrake)*weather.fall*gear.fall*P.ch.fall;P.vy+=(tv-P.vy)*Math.min(1,(3+6*P.chute+5*P.flare)*dt);
       P.bank+=(steer*P.ch.steer-P.bank)*Math.min(1,dt*(steer===0?4.2:9.0)*gear.control);
-      P.vx+=(P.bank*1180*gear.control+wind.current*1.55*e*weather.wind*site.wind*gear.wind*P.ch.wind-P.vx*1.05)*dt;P.vx=clamp(P.vx,-390,390);
+      P.vx+=(P.bank*620*gear.control+wind.current*1.55*e*weather.wind*site.wind*gear.wind*P.ch.wind-P.vx*1.9)*dt;P.vx=clamp(P.vx,-390,390);
     }
-    const depthAccel=P.state==='chute'?1800:1000,depthDrag=P.state==='chute'?1.45:1.2,depthMax=P.state==='chute'?1100:700;
+    const depthAccel=P.state==='chute'?1560:1000,depthDrag=P.state==='chute'?1.9:1.2,depthMax=P.state==='chute'?1100:700;
     P.vz=clamp(P.vz+(depthSteer*depthAccel-P.vz*depthDrag)*dt,-depthMax,depthMax);
-    P.depth+=P.vz*dt;
+    // 지도가 확대되는 만큼 이동을 줄여, 어느 높이에서든 화면 속 속도가 비슷하게 느껴지게 한다.
+    const pace=glidePace();P.depth+=P.vz*pace*dt;
     P.spin*=Math.pow(.05,dt);
     P.rot+=((P.state==='fall'?steer*.35:P.bank*.3+P.vx/650)-P.rot)*Math.min(1,5*dt);
-    P.x+=P.vx*dt;P.y+=P.vy*dt;
+    P.x+=P.vx*pace*dt;P.y+=P.vy*dt;
     if(P.x<16){P.x=16;P.vx=Math.abs(P.vx)*.4}if(P.x>W-16){P.x=W-16;P.vx=-Math.abs(P.vx)*.4}
     for(const s of stars)if(!s.got&&Math.hypot(s.y-P.y,groundDist(s.x-P.x,s.depth-P.depth))<34){s.got=true;P.stars++;sfx(880+P.stars*40,.1,'triangle',.12);burst(s.x,s.y,'#ffd84d',8);pop('+10',W/2,H*.42-48,'#ffb300',18)}
     const surf=GROUND-22;
@@ -350,6 +351,8 @@ const DESCENT=.40,DEPTH_V=.00056,TILT=.66;
 function groundDist(dx,dz){const c=islandCamera();return Math.hypot(dx,dz*DEPTH_V*c.drawH/(c.drawW/W)/TILT)}
 // 원근 시점: 화면 아래(가까운 곳)는 크게, 위(먼 곳)는 작게. 내려갈수록 카메라가 눕는다.
 const CAM_H=380;
+const GLIDE=.45;
+function glidePace(){if(P.state!=='chute')return 1;const e=easeOut(P.chute);return 1-e+e*GLIDE*Math.pow((MAXALT+CAM_H)/(alt(P.y)+CAM_H),-.55)}
 function viewTilt(){return .62*Math.pow(1-clamp(alt(P.y)/MAXALT,0,1),2.2)}
 function persp(x,y,gy){const k=1/Math.max(.35,1-viewTilt()*(y-gy)/H);return {x:W/2+(x-W/2)*k,y:gy+(y-gy)*k,k}}
 function playerScreenY(){
