@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v52-ground-target">
+<meta name="game-build" content="v53-landmarks">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -26,10 +26,25 @@ const islandBG=new Image();islandBG.src='assets/background/island-map.webp';
 // 실제 지도(OpenStreetMap)로 만든 도시 배경. over=[왼쪽,오른쪽,위,아래]: 기본 화면(0~1) 바깥까지 그려 둔 범위.
 const CITY_OVER=[-.5,1.5,-.32,1.17];
 const CITY_BG={
-  firenze:{src:'assets/background/city-firenze.webp?v=49',credit:'지도 © OpenStreetMap contributors'},
-  zurich:{src:'assets/background/city-zurich.webp?v=49',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
+  firenze:{src:'assets/background/city-firenze.webp?v=53',credit:'지도 © OpenStreetMap contributors'},
+  zurich:{src:'assets/background/city-zurich.webp?v=53',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
 };
 function loadCity(key){const c=CITY_BG[key];if(c&&!c.img){c.img=new Image();c.img.onerror=()=>{c.img=null};c.img.src=c.src}return c}
+const bearStandArt=new Image();bearStandArt.src='assets/characters/bear-stand.webp';
+const canopyArt=new Image();canopyArt.src='assets/parachutes/canopy.webp';
+// 착지 지점 확대 그림: [파일, 왼쪽u, 오른쪽u, 위v, 아래v] (기본 지도 좌표)
+const CLOSE={
+  7:['signoria',.3229,.7271,.3783,.6826],8:['arno',.2479,.6521,.5879,.8922],9:['opera',.6979,1.1021,.5693,.8736],10:['lake',.2979,.7021,.6209,.9251],
+  1:['isle5',.3979,.8021,.4825,.7614],2:['isle6',.2779,.6821,.5625,.8414],3:['isle7',.1779,.5821,.4775,.7564],4:['isle8',.4179,.8221,.3575,.6364],5:['isle9',.5679,.9721,.4625,.7414],6:['isle10',.4379,.8421,.5725,.8514]
+};
+const closeImg={};
+function loadClose(id){const c=CLOSE[id];if(!c)return null;if(!closeImg[id]){const im=closeImg[id]=new Image();im.onerror=()=>{delete closeImg[id]};im.src=`assets/background/site-${c[0]}.webp?v=53`}return closeImg[id]}
+// 이름표: [이름, u, v(꼭대기 위치)]
+const LANDMARKS={
+  firenze:[['두오모 대성당',.775,.128],['조토의 종탑',.567,.165],['산 조반니 세례당',.458,.195],['베키오 궁전',.621,.487],['베키오 다리',.142,.715],['산 로렌초 성당',.183,.010]],
+  zurich:[['그로스뮌스터',.504,.292],['프라우뮌스터',.154,.310],['성 페터 교회',.071,.187],['취리히 오페라하우스',.963,.835]],
+  island:[['풍차',.66,.285],['등대',.865,.195],['꽃마을 교회',.225,.385]]
+};
 let W,H,DPR,ST=0,SB=0;
 const FONT='Jua,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 function resize(){
@@ -115,7 +130,7 @@ for(let i=0;i<8;i++)clouds.push({x:Math.random()*400,y:Math.random()*800,s:rnd(.
 
 function newJump(){
   const s=G.stage,ch=CHARS[0];
-  gear=PARACHUTES[0];site=getStageSite(s);for(let i=0;i<3;i++)loadCity(STAGE_PLAN[s-1+i]?.city);weather=site.weather==='wind'?WEATHERS[1]:WEATHERS[0];
+  gear=PARACHUTES[0];site=getStageSite(s);for(let i=0;i<3;i++)loadCity(STAGE_PLAN[s-1+i]?.city);loadClose(site.id);if(STAGE_PLAN[s])loadClose(STAGE_PLAN[s].id);weather=site.weather==='wind'?WEATHERS[1]:WEATHERS[0];
   const dir=Math.random()<.5?1:-1;
   plane={x:dir>0?W*.12:W*.88,y:PLANE_Y,vx:dir*Math.min(240,150+s*8)};
   const baseWind=(Math.random()<.5?-1:1)*Math.min(14+s*9,100)*rnd(.75,1.15)*site.wind;
@@ -366,6 +381,29 @@ function mapProject(wx,wy,worldDepth=0){
   const perspectiveScale=cam.zoom*(1+.12*nearCue);
   return {x:W/2+(p.x-player.x)*perspectiveScale,y:cam.anchorY+(p.y-player.y)*perspectiveScale+groundPerspective,scale:perspectiveScale,depth};
 }
+// 섬 지도 바깥은 구름바다로 덮는다.
+function mapEdgeClouds(x,y,w,h){
+  const mist=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(214,239,250,0)');g.addColorStop(.75,'rgba(222,243,252,.97)');g.addColorStop(1,'#e2f5fd');ctx.fillStyle=g;ctx.fillRect(rx,ry,rw,rh)};
+  const puff=(px,py,i)=>drawCloud(px+Math.sin(t*.5+i)*5,py,.95+.35*Math.sin(i*2.3)**2);
+  const R=x+w,B=y+h;
+  if(R<W+20){mist(R-70,0,R,0,R-70,0,W-R+90,H);for(let i=0;i<H/62+1;i++)puff(R-6+(i%2)*16,i*62,i)}
+  if(x>-20){mist(x+70,0,x,0,-20,0,x+90,H);for(let i=0;i<H/62+1;i++)puff(x+6-(i%2)*16,i*62,i)}
+  if(y>-20){mist(0,y+70,0,y,0,-20,W,y+90);for(let i=0;i<W/78+1;i++)puff(i*78,y+4-(i%2)*12,i+3)}
+  if(B<H+20){mist(0,B-70,0,B,0,B-70,W,H-B+90);for(let i=0;i<W/78+1;i++)puff(i*78,B-4+(i%2)*12,i+5)}
+}
+let mapView0=null;
+function drawLandmarks(){
+  if(!mapView0||P.state==='landed')return;
+  const a=clamp((alt(P.y)-260)/160,0,1);if(a<=0)return;
+  const {left,top,mw,mh}=mapView0,used=[];
+  for(const [name,u,v] of LANDMARKS[site.city||'island']){
+    const x=left+u*mw,y=top+v*mh,w=textW(name,12)+20;
+    if(y<ST+104||y>H*.72||x<10||x>W-12)continue;
+    const tx=clamp(x,w/2+6,W-w/2-(P.state==='plane'?6:44)),bx=[tx-w/2,y-34,w,23];if(used.some(q=>bx[0]<q[0]+q[2]+4&&q[0]<bx[0]+bx[2]+4&&bx[1]<q[1]+q[3]+3&&q[1]<bx[1]+bx[3]+3))continue;used.push(bx);
+    ctx.save();ctx.globalAlpha=a*.96;ctx.beginPath();ctx.moveTo(x-5,y-13);ctx.lineTo(x+5,y-13);ctx.lineTo(x,y-5);ctx.closePath();ctx.fillStyle='#5a3a2a';ctx.fill();
+    rr(...bx,11.5);ctx.fillStyle='#5a3a2a';ctx.fill();txt(name,tx,y-22,12,'#ffe9c4','center',false);ctx.restore();
+  }
+}
 function drawAerialMap(amount=1){
   const cam=islandCamera(),player=mapPlayerImagePoint(cam);
   ctx.save();ctx.globalAlpha=amount;
@@ -378,9 +416,14 @@ function drawAerialMap(amount=1){
     const x=left+o[0]*mw,y=top+o[2]*mh,w=(o[1]-o[0])*mw,h=(o[3]-o[2])*mh;
     // 지도 끝이 보이면 뒤집은 지도를 이어 붙여 빈 띠를 막는다.
     for(const i of[0,-1,1])for(const j of[0,-1,1]){
+      if((i||j)&&!site.city)continue;
       const X=x+i*w,Y=y+j*h;if(X>=W||X+w<=0||Y>=H||Y+h<=0)continue;
       ctx.save();ctx.translate(i?2*X+w:0,j?2*Y+h:0);ctx.scale(i?-1:1,j?-1:1);ctx.drawImage(bg,X,Y,w,h);ctx.restore();
     }
+    if(!site.city)mapEdgeClouds(x,y,w,h);
+    const near=P.state==='landed'?1:clamp((430-alt(P.y))/150,0,1),c=CLOSE[site.id],im=near>0&&loadClose(site.id);
+    if(im&&im.complete&&im.naturalWidth){ctx.save();ctx.globalAlpha=amount*near;ctx.drawImage(im,left+c[1]*mw,top+c[3]*mh,(c[2]-c[1])*mw,(c[4]-c[3])*mh);ctx.restore()}
+    mapView0={left,top,mw,mh};
   }else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9bd2f0');g.addColorStop(1,'#8ccf7b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   ctx.restore();
   if(P.state==='chute'&&wind.gusts){for(const gust of wind.gusts){if(gust.entered)continue;const wy=GROUND-22-gust.alt/MAXALT*(GROUND-22-START_Y);if(wy<=P.y)continue;const q=mapProject(W/2,wy);if(q.y<72||q.y>H*.88)continue;ctx.save();ctx.globalAlpha=.34;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(W*.16,q.y);ctx.quadraticCurveTo(W*.5,q.y+Math.sin(t*2+gust.alt)*10,W*.84,q.y);ctx.stroke();ctx.setLineDash([]);txt('돌풍 예상',W*.5,q.y-13,11,'#fff','center',false);ctx.restore()}}
@@ -425,6 +468,31 @@ function drawTarget(){
   if(P&&P.state==='landed'&&P.landT<.32){const a=clamp(P.landT/.32,0,1);ctx.save();ctx.globalAlpha=(1-a)*.78;ctx.strokeStyle=P.result.acc>0?'#fff0a8':'#fff';ctx.lineWidth=(3-1.5*a)*s;ctx.beginPath();ctx.ellipse(tp.x,y,R*(.4+a*.9),R*(.4+a*.9)*TILT,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
 }
 
+// 착지 동작: 낙하산이 옆으로 내려앉고 곰은 일어나 만세를 한다.
+function drawLanded(cx,r){
+  if(!bearStandArt.complete||!bearStandArt.naturalWidth||!canopyArt.complete||!canopyArt.naturalWidth)return false;
+  const T=P.landT,q=mapProject(P.x,GROUND-22,P.depth),asp=bearParachuteRigArt.naturalWidth/bearParachuteRigArt.naturalHeight||.93;
+  const rigW=Math.min(W*.84,H*.46*asp)*.72,wet=site.kind==='buoy'&&r.acc===0,win=r.safe&&r.acc>0,y=q.y+4;
+  const dir=(wind?.v||1)>0?1:-1,f=easeOut(clamp(T/.95,0,1)),fall=clamp((T-.05)/.8,0,1);
+  // 먼지 또는 물보라
+  const ring=(n,col,R0,R1,life)=>{const k=T/life;if(k>=1)return;ctx.save();for(let i=0;i<n;i++){const a=i/n*6.283+.3*Math.sin(i*5),d=R0+(R1-R0)*easeOut(k)*(1+.25*Math.sin(i*7)),z=(5+4*Math.sin(i*3.1)**2)*(1+k*1.2);ctx.globalAlpha=(1-k)*.75;ell(cx+Math.cos(a)*d,y+Math.sin(a)*d*TILT-10*k,z,z*.8,col)}ctx.restore()};
+  // 내려앉는 낙하산
+  const cw=rigW*1.02,ch=cw*canopyArt.naturalHeight/canopyArt.naturalWidth,sy=1-.60*fall*fall+Math.sin(T*3)*.012*fall;
+  const px=cx+dir*rigW*.45*f,py=y-rigW*.62*(1-fall*fall)-rigW*.10*fall;
+  ctx.save();ctx.globalAlpha=.20*fall;ell(px,py+ch*.16,cw*.46,cw*.13,'#2e2118');ctx.restore();
+  ctx.save();ctx.translate(px,py);ctx.rotate(dir*(.16*f+Math.sin(T*2.2)*.012));ctx.transform(1,0,dir*-.28*fall,1,0,0);ctx.scale(1+.06*fall,sy);ctx.drawImage(canopyArt,-cw/2,-ch*.62,cw,ch);ctx.restore();
+  ring(wet||site.kind==='buoy'?18:15,wet||site.kind==='buoy'?'#e9fbff':site.city?'#efe2c8':'#dcecae',10,rigW*.42,.75);
+  // 곰
+  const bw=rigW*.40,bh=bw*bearStandArt.naturalHeight/bearStandArt.naturalWidth,land=clamp(T/.20,0,1),sq=Math.sin(land*Math.PI)*(.10+.16*P.impact);
+  let hop=0,lean=0;if(win&&T>.55){const p=(T-.55)*2.6;hop=Math.abs(Math.sin(p*Math.PI/1.5))*bh*.16*Math.max(.35,1-(T-.55)*.16);lean=Math.sin(p*Math.PI/1.5)*.05}else if(!r.safe)lean=Math.sin(T*5)*.07*Math.exp(-T*.6);
+  if(!wet){ctx.save();ctx.globalAlpha=.32*(1-hop/bh*1.6);ell(cx,y,bw*.40*(1-hop/bh),bw*.40*TILT*.55,'#2e2118');ctx.restore()}
+  ctx.save();const base=y+(wet?bh*(.30+.03*Math.sin(T*3)):bh*.05);
+  if(wet){ctx.beginPath();ctx.rect(0,0,W,y+3);ctx.clip()}
+  ctx.translate(cx,base-hop);ctx.rotate(lean);ctx.scale(1+sq*.7,1-sq);ctx.drawImage(bearStandArt,-bw/2,-bh,bw,bh);ctx.restore();
+  if(wet){ctx.save();ctx.strokeStyle='#fff';for(let i=0;i<3;i++){const k=(T*.6+i/3)%1;ctx.globalAlpha=(1-k)*.8;ctx.lineWidth=2.4*(1-k)+.6;ctx.beginPath();ctx.ellipse(cx,y+2,bw*(.42+k*.55),bw*(.42+k*.55)*TILT*.6,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+  if(!r.safe)for(let i=0;i<3;i++){const a=t*4+i*2.1;starShape(cx+Math.cos(a)*bw*.42,base-bh*1.02+Math.sin(a)*bw*.12,6,true)}
+  return true;
+}
 function drawWeatherFX(){
   if(!weather||G.phase!=='play'||P.state==='landed')return;
   ctx.save();
@@ -683,10 +751,10 @@ function draw(){
   if(G.phase==='title'){drawTitle();return}
   if(G.phase==='select'){drawSelect();return}
   const approach=1-clamp(alt(P.y)/MAXALT,0,1);
-  const mapView=P.state==='plane' ? .56 : P.state==='landed' ? 1 : .18+.82*approach;
+  const mapView=P.state==='plane' ? .88 : P.state==='landed' ? 1 : .80+.20*approach;
   ctx.save();if(P.state==='landed'&&P.landT<.20){const fade=Math.pow(1-P.landT/.20,2),kick=clamp(((P.touchSpeed||0)-35)*.045,3,12)*fade;ctx.translate(Math.sin(P.landT*68)*kick,Math.cos(P.landT*54)*kick*.45)}
   if(mapView>0)drawAerialMap(mapView);
-  if(mapView<1){ctx.save();ctx.globalAlpha=1-mapView;for(const c of clouds){const sy=c.y-camY;if(sy>-60&&sy<H+60)drawCloud(c.x,sy,c.s)}ctx.restore()}
+  if(mapView<1){ctx.save();ctx.globalAlpha=Math.min(.75,(1-mapView)*4);for(const c of clouds.slice(0,9)){const sy=c.y-camY;if(sy>-60&&sy<H+60)drawCloud(c.x,sy,c.s)}ctx.restore()}
   const mappedPlayer=mapProject(P.x,P.y,P.depth),basePlayerY=playerScreenY();
   // 지면 지도가 가까워지는 만큼 캐릭터도 화면 아래로 부드럽게 내려온다.
   // 낙하 중 고정 위치에서 착지 순간 표적으로 순간이동하던 화면 점프를 없앤다.
@@ -708,12 +776,14 @@ function draw(){
     for(const s of stars)if(!s.got){const sy=s.y-camY;if(sy>-30&&sy<H+30)drawStar(s.x,sy+Math.sin(t*3+s.x)*3,12,t)}
     if(P.state==='fall'&&P.vy>450){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;for(let i=0;i<7;i++){const lx=(i*97+Math.floor(t*30)*53)%W,ly=((i*131-t*900)%H+H)%H;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx,ly+40);ctx.stroke()}}
   }
+  drawLandmarks();
   if(P.state==='plane'){
     drawPlane(W*.50,cy-10,Math.sign(plane.vx)||1,.42);drawFreefallBear(W*.53,cy+5,0,.19);
   }else{
     if(P.state==='fall'&&P.vy>450){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;for(let i=0;i<7;i++){const lx=(i*97+Math.floor(t*30)*53)%W,ly=cy+((i*41)%120)-60;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx,ly+34);ctx.stroke()}}
     if(P.state==='landed'){
       const r=P.result;
+      if(drawLanded(cx,r)){}else
       if(bearParachuteRigArt.complete&&bearParachuteRigArt.naturalWidth){
         const touch=mapProject(P.x,GROUND-22,P.depth),aspect=bearParachuteRigArt.naturalWidth/bearParachuteRigArt.naturalHeight;
         const rigH=Math.min(W*.84,H*.46*aspect)*(gear?.wing||1)*.72/aspect;
@@ -731,7 +801,7 @@ function draw(){
     }else if(P.state==='fall'){drawFreefallBear(cx,cy,rot*.25,.40)}
     else{drawChute(cx,cy,P.chute,P.ch,rot+P.bank*.28,1.35);drawFreefallBear(cx,cy,rot*.25,.40)}
   }
-  for(const p of parts){const q=mapView>0?mapProject(p.x,p.y):{x:p.x,y:p.y-camY,scale:1};ctx.globalAlpha=Math.min(1,p.life*2);ell(q.x,q.y,p.s*q.scale,p.s*q.scale,p.c)}ctx.globalAlpha=1;
+  if(P.state!=='landed')for(const p of parts){const q=mapView>0?mapProject(p.x,p.y):{x:p.x,y:p.y-camY,scale:1};ctx.globalAlpha=Math.min(1,p.life*2);ell(q.x,q.y,p.s*q.scale,p.s*q.scale,p.c)}ctx.globalAlpha=1;
   for(const p of popups){ctx.globalAlpha=1-p.t/1.1;txt(p.text,p.x,p.y-p.t*40,p.size,p.col)}ctx.globalAlpha=1;
   ctx.restore();drawWeatherFX();drawTargetArrow();drawHUD();drawButton();if(site.city)txt(CITY_BG[site.city].credit,W/2,H-SB-9,8.5,'#5b5149');if(P.state==='landed'){drawConfetti();drawCard()}
   if(G.paused)drawPause();
