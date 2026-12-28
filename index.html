@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v56-sky-events">
+<meta name="game-build" content="v57-world3d">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Jua";src:url(assets/fonts/jua.woff2) format("woff2");font-display:swap}
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-canvas{display:block;margin:0 auto}
+body{position:fixed;inset:0}
+canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)}
 #safe{position:fixed;visibility:hidden;padding-top:var(--st);padding-bottom:var(--sb)}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><div id="safe"></div>
+<canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
+<script src="world3d.js?v=57"></script>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
 const bearFreefallArt=new Image();bearFreefallArt.src='assets/characters/bear-freefall.webp';
 const planeArt=new Image();planeArt.src='assets/vehicles/pilot-plane.webp';
@@ -50,7 +52,7 @@ const FONT='Jua,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 function resize(){
   // 넓은 화면에서는 세로 비율을 유지하고 가운데에 놓는다.
   DPR=Math.min(window.devicePixelRatio||1,2);H=innerHeight;W=Math.round(Math.min(innerWidth,H*.64));
-  cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);
+  cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';gv.style.width=W+'px';gv.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);
   const q=getComputedStyle(document.getElementById('safe'));ST=parseFloat(q.paddingTop)||0;SB=parseFloat(q.paddingBottom)||0;
 }
 document.fonts?.load('20px Jua','가').catch(()=>{});
@@ -130,7 +132,7 @@ for(let i=0;i<8;i++)clouds.push({x:Math.random()*400,y:Math.random()*800,s:rnd(.
 
 function newJump(){
   const s=G.stage,ch=CHARS[0];
-  gear={...PARACHUTES[0],...myChute().gear};site=getStageSite(s);site.flareMin-=gear.brake||0;site.flareMax+=gear.brake||0;syncChute();G.unlock=null;drops=[];coach=null;for(let i=0;i<3;i++)loadCity(STAGE_PLAN[s-1+i]?.city);loadClose(site.id);if(STAGE_PLAN[s])loadClose(STAGE_PLAN[s].id);weather=site.weather==='wind'?WEATHERS[1]:WEATHERS[0];
+  gear={...PARACHUTES[0],...myChute().gear};site=getStageSite(s);site.flareMin-=gear.brake||0;site.flareMax+=gear.brake||0;syncChute();G.unlock=null;drops=[];coach=null;for(let i=0;i<3;i++)loadCity(STAGE_PLAN[s-1+i]?.city);if(World3D.ok){W3D=world(site);World3D.need(W3D);if(STAGE_PLAN[s])World3D.need(world(STAGE_PLAN[s]));if(!World3D.usable(W3D))W3D=null}else W3D=null;if(!W3D){loadClose(site.id);if(STAGE_PLAN[s])loadClose(STAGE_PLAN[s].id)}weather=site.weather==='wind'?WEATHERS[1]:WEATHERS[0];
   const dir=Math.random()<.5?1:-1;
   plane={x:dir>0?W*.12:W*.88,y:PLANE_Y,vx:dir*Math.min(240,150+s*8)};
   const baseWind=(Math.random()<.5?-1:1)*Math.min(14+s*9,100)*rnd(.75,1.15)*site.wind;
@@ -352,7 +354,7 @@ function drawStar(x,y,r,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.b
 const MAP_TARGET_U=.52,MAP_TARGET_V=.68;
 // 지도 그림 기준: 하강하는 동안 지도에서 내려오는 거리, 앞뒤 1만큼이 지도에서 차지하는 높이, 지면 원의 기울기
 const DESCENT=.40,DEPTH_V=.00056,TILT=.66;
-function groundDist(dx,dz){const c=islandCamera();return Math.hypot(dx,dz*DEPTH_V*c.drawH/(c.drawW/W)/TILT)}
+function groundDist(dx,dz){if(W3D)return Math.hypot(dx,dz*DEPTH_V*MAP_L/MAP_W*W);const c=islandCamera();return Math.hypot(dx,dz*DEPTH_V*c.drawH/(c.drawW/W)/TILT)}
 // 원근 시점: 화면 아래(가까운 곳)는 크게, 위(먼 곳)는 작게. 내려갈수록 카메라가 눕는다.
 const CAM_H=380;
 const GLIDE=.45;
@@ -382,6 +384,7 @@ function mapImagePoint(wx,wy,cam){
 function depthMapOffset(depth,cam){return depth*DEPTH_V*cam.drawH}
 function mapPlayerImagePoint(cam){const p=mapImagePoint(P.x,P.y,cam);p.y+=depthMapOffset(P.depth||0,cam);return p}
 function mapProject(wx,wy,worldDepth=0){
+  if(W3D){const p=toWorld(wx,wy,worldDepth),q=World3D.project(...p),c=islandCamera();return {x:q.x,y:q.y,scale:q.k*MAP_W/c.drawW,depth:1}}
   const cam=islandCamera(),p=mapImagePoint(wx,wy,cam),player=mapPlayerImagePoint(cam);p.y+=depthMapOffset(worldDepth,cam);
   const depth=clamp((wy-START_Y)/(GROUND-START_Y),0,1);
   const proximity=1-clamp(alt(P.y)/MAXALT,0,1);
@@ -409,11 +412,11 @@ function mapEdgeClouds(x,y,w,h,gy){
 }
 let mapView0=null,stripStep=3;
 function drawLandmarks(){
-  if(!mapView0||P.state==='landed')return;
+  if((!mapView0&&!W3D)||P.state==='landed')return;
   const a=clamp((alt(P.y)-260)/160,0,1);if(a<=0)return;
-  const {left,top,mw,mh,gy}=mapView0,used=[];
-  for(const [name,u,v] of LANDMARKS[site.city||'island']){
-    const z=persp(left+u*mw,top+v*mh,gy),x=z.x,y=z.y,w=textW(name,12)+20;
+  const {left,top,mw,mh,gy}=mapView0||{},used=[];
+  for(const [name,u,v,hz] of (W3D?LAND3:LANDMARKS)[site.city||'island']){
+    const z=W3D?World3D.project(u,v,hz):persp(left+u*mw,top+v*mh,gy),x=z.x,y=z.y,w=textW(name,12)+20;
     if(y<ST+104||y>H*.72||x<10||x>W-12)continue;
     const tx=clamp(x,w/2+6,W-w/2-(P.state==='plane'?6:44)),bx=[tx-w/2,y-34,w,23];if(used.some(q=>bx[0]<q[0]+q[2]+4&&q[0]<bx[0]+bx[2]+4&&bx[1]<q[1]+q[3]+3&&q[1]<bx[1]+bx[3]+3))continue;used.push(bx);
     ctx.save();ctx.globalAlpha=a*.96;ctx.beginPath();ctx.moveTo(x-5,y-13);ctx.lineTo(x+5,y-13);ctx.lineTo(x,y-5);ctx.closePath();ctx.fillStyle='#5a3a2a';ctx.fill();
@@ -459,9 +462,9 @@ function drawAerialMap(amount=1){
 function drawTarget(){
   const tp=mapProject(target.x,GROUND-22,target.depth),cam=islandCamera(),w=target.w*tp.scale*cam.drawW/W,s=tp.scale,far=P.state!=='landed'&&alt(P.y)>110;
   const water=site.kind==='buoy',y=tp.y+(water?Math.sin(t*2.2)*1.2*s:0),R=w/2;
-  const ring=(k,col)=>{ctx.beginPath();ctx.ellipse(tp.x,y,R*k,R*k*TILT,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()};
+  const ring=(k,col)=>{if(W3D)return;ctx.beginPath();ctx.ellipse(tp.x,y,R*k,R*k*TILT,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()};
   ctx.save();
-  if(water){
+  if(W3D){}else if(water){
     // 물에 뜬 원형 튜브: 물결, 물속 그림자, 옆면 두께
     ctx.lineWidth=1.1*s;ctx.strokeStyle='#fff';for(let i=0;i<2;i++){const k=(t*.35+i*.5)%1;ctx.globalAlpha=(1-k)*.55;ctx.beginPath();ctx.ellipse(tp.x,tp.y+R*.05,R*(1.04+k*.38),R*(1.04+k*.38)*TILT,0,0,Math.PI*2);ctx.stroke()}
     ctx.globalAlpha=.32;ell(tp.x+R*.05,tp.y+R*.16,R*1.02,R*1.02*TILT,'#0b4f88');ctx.globalAlpha=1;ell(tp.x,y+R*.09,R,R*TILT,'#c9503f');
@@ -538,6 +541,36 @@ const starsOf=n=>SAVE.stars[STAGE_PLAN[n-1]?.id]||0;
 const isOpen=n=>n===1||starsOf(n)>0||starsOf(n-1)>0;
 const totalStars=()=>STAGE_PLAN.reduce((a,_,i)=>a+starsOf(i+1),0);
 function nextStage(){for(let n=1;n<=STAGE_PLAN.length;n++)if(!starsOf(n))return isOpen(n)?n:1;return 1}
+
+// ---------- 3D 세계 ----------
+const MAP_W=480,MAP_L=1670/941*MAP_W/.72,ALT_M=.21,A3='assets/world/';
+World3D.init(gv);if(new URLSearchParams(location.search).has('flat'))World3D.ok=false;
+World3D.scale=Math.min(window.devicePixelRatio||1,1.75);
+const CLOSE3={7:['signoria',-85,144,193.96,359.97],8:['arno',-121,-104,193.96,359.97],9:['opera',95,-82,193.96,359.97],10:['lake',-97,-143,193.96,359.97],1:['isle5',-49,20.7,194,330],2:['isle6',-106.6,-74,194,330],3:['isle7',-154.6,26.6,194,330],4:['isle8',-39.4,168.6,194,330],5:['isle9',32.6,44.4,194,330],6:['isle10',-29.8,-85.8,194,330]};
+const LAND3={
+  firenze:[['두오모 대성당',132,292,150],['조토의 종탑',32,260,134],['산 조반니 세례당',-20,295,58],['베키오 궁전',58,-140,142],['베키오 다리',-172,-282,30],['산 로렌초 성당',-152,505,80]],
+  zurich:[['그로스뮌스터',1,130,112],['프라우뮌스터',-166,97,133],['성 페터 교회',-206,247,128],['취리히 오페라하우스',222,-452,64]],
+  island:[['풍차',73,157,72],['등대',174,268,64],['꽃마을 교회',-127,48,78]]
+};
+function world(st){
+  const key=st.city||'isle',c=CLOSE3[st.id];
+  return {key,mesh:`${A3}city-${key}.bin?v=57`,base:`${A3}${key}.webp?v=57`,mirror:key!=='isle',close:[`${A3}${c[0]}.webp?v=57`,...c.slice(1)],clockY:key==='firenze'?[-140]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.885,.955,.99]:[.80,.905,.975],fogR:key==='isle'?[330,900]:[300,860]};
+}
+let W3D=null; // 지금 단계가 3D로 그려지면 그 세계
+const alt3=y=>Math.max(0,surfToAlt(GROUND-22-y));
+function toWorld(x,y,depth){return [((site.mapU-.5)+(x-target.baseX)/W)*MAP_W,(.5-site.mapV-((depth||0)-target.depth)*DEPTH_V)*MAP_L,alt3(y)*ALT_M]}
+// 높이서는 거의 내려다보고, 내려올수록 카메라가 눕고 가까워진다.
+function cam3(){
+  const h=clamp(alt3(P.y)/MAXALT,0,1),n=1-h,e=Math.pow(h,.72),p=toWorld(P.x,P.y,P.depth);
+  const land=P.state==='landed'?easeOut(clamp(P.landT/1.2,0,1)):0;
+  World3D.setCam({x:p[0],y:p[1],z:p[2],dist:(136+299*h)*(1-.08*land),pitch:(28+38*e)*Math.PI/180,sy:H*(.35+.045*n+.275*Math.pow(n,1.65)),W,H});
+}
+function draw3(){
+  const p=toWorld(P.x,P.y,P.depth),tg=toWorld(target.x,GROUND-22,target.depth),h=alt3(P.y)/MAXALT,near=clamp(1-alt3(P.y)/520,0,1),z=p[2],air=P.state==='chute'||P.state==='fall';
+  const water=site.kind==='buoy',landed=P.state==='landed';
+  World3D.render(W3D,{site:[((site.mapU-.5))*MAP_W,(.5-site.mapV)*MAP_L,site.id],t,h,target:[tg[0],tg[1],target.w/2/W*MAP_W,1],water,clockY:W3D.clockY,
+    shadow:[p[0]+z*.62,p[1]+z*.48,P.state==='chute'?9+4*near:6,air?.10+.34*near:landed?0:0]});
+}
 
 // ---------- 낙하산 모음 ----------
 const CHUTES=[
@@ -635,7 +668,7 @@ function openGift(e){
   for(let i=0;i<12;i++)drops.push({x:rnd(-20,20),y:rnd(-20,20),vx:rnd(-120,120),vy:rnd(-170,-40),t:0,f:'conf',c:['#ff7a66','#ffd04a','#5fc77c','#59b7ec'][i%4],r:rnd(0,6)});
 }
 // 아래에 있을 땐 작게, 다가오면 커지고 위로 지나간다.
-function skyProject(e){const q=mapProject(e.x,e.y,e.depth),dy=e.y-P.y,s=1/(1+Math.max(-.45,dy/760));return {x:W/2+(q.x-W/2)*(.72+.28*Math.min(1,s)),y:q.y+dy*.13,s:Math.min(1.5,s)*W/390,dy}}
+function skyProject(e){if(W3D){const q=mapProject(e.x,e.y,e.depth),dy=e.y-P.y,k=World3D.project(...toWorld(e.x,e.y,e.depth)).k;return {x:q.x,y:q.y+dy*.07,s:clamp(k*MAP_W/W/2.05,.45,1.45)*W/390,dy}}const q=mapProject(e.x,e.y,e.depth),dy=e.y-P.y,s=1/(1+Math.max(-.45,dy/760));return {x:W/2+(q.x-W/2)*(.72+.28*Math.min(1,s)),y:q.y+dy*.13,s:Math.min(1.5,s)*W/390,dy}}
 function drawSky(front){
   for(const e of sky){
     if(!e.on||e.done||(e.k==='gift'&&e.got))continue;
@@ -734,14 +767,15 @@ const REGIONS=[
 ];
 let fade=null,btns=[],pressed=null,confetti=[];
 function go(fn,ready){if(fade)return;fade={t:0,mid:false,wait:0,fn,ready}}
-function stageReady(n){const c=STAGE_PLAN[n-1]?.city;if(!c)return ()=>islandBG.complete;loadCity(c);return ()=>{const im=loadCity(c).img;return !!(im&&im.complete&&im.naturalWidth)}}
+function stageReady(n){if(World3D.ok&&STAGE_PLAN[n-1]){const d=world(STAGE_PLAN[n-1]);World3D.need(d);const f=flatReady(n);return ()=>World3D.usable(d)?World3D.ready(d):(World3D.ready(d)&&f())}return flatReady(n)}
+function flatReady(n){const c=STAGE_PLAN[n-1]?.city;if(!c)return ()=>islandBG.complete;loadCity(c);return ()=>{const im=loadCity(c).img;return !!(im&&im.complete&&im.naturalWidth)}}
 function startStage(n){go(()=>{G.stage=n;G.paused=false;confetti=[];newJump()},stageReady(n))}
 function goSelect(){for(const r of REGIONS)loadCity(r.city);go(()=>{G.phase='select';G.paused=false;confetti=[];parts=[];popups=[]})}
 function setPause(v){if(G.phase==='play'&&P.state!=='landed'){G.paused=v;input.down=false}}
 function toggleMute(){SAVE.mute=!SAVE.mute;save();if(MASTER)MASTER.gain.value=SAVE.mute?0:1}
 function updateUI(dt){
   if(fade){fade.t+=dt;
-    if(!fade.mid&&fade.t>=.22){fade.wait+=dt;if(!fade.ready||fade.ready()||fade.wait>8){fade.fn();fade.mid=true;fade.t=0}}
+    if(!fade.mid&&fade.t>=.22){fade.wait+=dt;if(!fade.ready||fade.ready()||fade.wait>14){fade.fn();fade.mid=true;fade.t=0}}
     else if(fade.mid&&fade.t>=.28)fade=null}
   if(pressed&&(pressed.t+=dt)>.16)pressed=null;
   for(const c of confetti){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy=Math.min(c.vy+420*dt,190);c.vx*=1-.8*dt;c.r+=c.vr*dt}
@@ -968,15 +1002,16 @@ function drawPause(){
 }
 
 function draw(){
-  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#6db8ff');sky.addColorStop(1,'#dff4ff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#6db8ff');sky.addColorStop(1,'#dff4ff');const three=W3D&&G.phase==='play';gv.style.visibility=three?'visible':'hidden';if(three)ctx.clearRect(0,0,W,H);else{ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)}
   btns=[];
   if(G.phase==='title'){drawTitle();return}
   if(G.phase==='select'){drawSelect();return}
   if(G.phase==='closet'){drawCloset();return}
   const approach=1-clamp(alt(P.y)/MAXALT,0,1);
-  const mapView=P.state==='plane' ? .88 : P.state==='landed' ? 1 : .80+.20*approach;
+  const mapView=W3D?1:P.state==='plane' ? .88 : P.state==='landed' ? 1 : .80+.20*approach;
   ctx.save();if(P.state==='landed'&&P.landT<.20){const fade=Math.pow(1-P.landT/.20,2),kick=clamp(((P.touchSpeed||0)-35)*.045,3,12)*fade;ctx.translate(Math.sin(P.landT*68)*kick,Math.cos(P.landT*54)*kick*.45)}
-  if(mapView>0)drawAerialMap(mapView);
+  if(W3D){cam3();draw3()}else if(mapView>0)drawAerialMap(mapView);
+  if(W3D&&alt(P.y)>300){ctx.save();ctx.globalAlpha=.55*clamp((alt(P.y)-300)/300,0,1);for(const c of clouds.slice(0,7)){const sy=c.y-camY;if(sy>-60&&sy<H+60)drawCloud(c.x,sy,c.s)}ctx.restore()}
   if(mapView<1){ctx.save();ctx.globalAlpha=Math.min(.75,(1-mapView)*4);for(const c of clouds.slice(0,9)){const sy=c.y-camY;if(sy>-60&&sy<H+60)drawCloud(c.x,sy,c.s)}ctx.restore()}
   const mappedPlayer=mapProject(P.x,P.y,P.depth),basePlayerY=playerScreenY();
   // 지면 지도가 가까워지는 만큼 캐릭터도 화면 아래로 부드럽게 내려온다.
@@ -990,7 +1025,7 @@ function draw(){
     for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);if(q.y>-30&&q.y<H+30)drawStar(q.x,q.y+Math.sin(t*3+s.x)*2,10*q.scale,t)}
     ctx.save();ctx.globalAlpha=mapView;drawTarget();ctx.restore();
     // 땅에 비친 낙하산 그림자: 높을 땐 멀고 흐리게, 내려올수록 발밑으로 모이며 또렷해진다.
-    if((P.state==='chute'||P.state==='fall')&&alt(P.y)<420){
+    if(!W3D&&(P.state==='chute'||P.state==='fall')&&alt(P.y)<420){
       const h=alt(P.y),q=mapProject(P.x,GROUND-22,P.depth),n=1-h/420,ox=h*.26,oy=-h*.13,rw=P.state==='fall'?W*.07:W*.17*(.45+.55*P.chute)*(.62+.38*n);
       ctx.save();ctx.translate(q.x+ox,q.y+oy);ctx.fillStyle='#2b1d14';
       for(const [k,al] of[[1.2,.06],[1.08,.07],[.94,.08]]){ctx.globalAlpha=mapView*al*(.35+.95*n);ctx.beginPath();ctx.ellipse(0,0,rw*k,rw*k*.44,-.10,0,Math.PI*2);ctx.fill()}
@@ -1028,7 +1063,7 @@ function draw(){
     else{drawChute(cx,cy,P.chute,P.ch,rot+P.bank*.28,1.35);drawFreefallBear(cx,cy,rot*.25,.40)}
   }
   if(P.state!=='landed'){const by=P.state==='chute'?cy-flightRigH*.237*mapView+flightRigH*.02:cy;drawBubble(cx,by);drawSky(true);drawDrops(cx,by)}
-  if(P.state!=='landed')for(const p of parts){const q=mapView>0?mapProject(p.x,p.y):{x:p.x,y:p.y-camY,scale:1};ctx.globalAlpha=Math.min(1,p.life*2);ell(q.x,q.y,p.s*q.scale,p.s*q.scale,p.c)}ctx.globalAlpha=1;
+  if(P.state!=='landed')for(const p of parts){const q=mapView>0?mapProject(p.x,p.y):{x:p.x,y:p.y-camY,scale:1};ctx.globalAlpha=Math.min(1,p.life*2);const ps=p.s*Math.min(2.2,q.scale);ell(q.x,q.y,ps,ps,p.c)}ctx.globalAlpha=1;
   for(const p of popups){ctx.globalAlpha=1-p.t/1.1;txt(p.text,p.x,p.y-p.t*40,p.size,p.col)}ctx.globalAlpha=1;
   ctx.restore();drawWeatherFX();drawSkyWarning();drawTargetArrow();drawHUD();drawButton();if(site.city)txt(CITY_BG[site.city].credit,W/2,H-SB-9,8.5,'#5b5149');if(P.state==='landed'){drawConfetti();drawCard();drawUnlock()}
   if(G.paused)drawPause();
@@ -1063,11 +1098,13 @@ addEventListener('keydown',e=>{audioInit();if(e.key==='ArrowLeft')input.left=tru
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')input.left=false;if(e.key==='ArrowRight')input.right=false;if(e.key==='ArrowUp')input.upKey=false;if(e.key==='ArrowDown')input.downKey=false});
 
 let last=performance.now();
-let cost=4;
+let cost=4,slowF=16;
 function loop(now){
-  const dt=Math.min(.033,(now-last)/1000);last=now;updateUI(dt);
+  const raw=now-last,dt=Math.min(.033,raw/1000);last=now;updateUI(dt);
   // 착지 직전에는 시간을 살짝 늦춰 마지막 조종을 돕는다.
   const slow=G.phase==='play'&&P?.state==='chute'&&alt(P.y)<15?.5:1;
+  // 화면이 버벅이면 3D 해상도를 조금씩 낮춘다.
+  if(W3D&&G.phase==='play'&&!G.paused&&!fade&&raw<200){slowF+=(raw-slowF)*.03;if(slowF>24&&World3D.scale>.8){World3D.scale=Math.max(.8,World3D.scale-.25);slowF=16}}
   if(!G.paused)update(dt*slow);
   const t0=performance.now();draw();drawFade();windSound();
   // 느린 기기에서는 줄 간격을 넓혀 부드러움을 지킨다.
