@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v58-world3d">
+<meta name="game-build" content="v59-alive">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -18,7 +18,7 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 </head>
 <body>
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
-<script src="world3d.js?v=58"></script>
+<script src="world3d.js?v=59"></script>
 <script>
 const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
@@ -547,6 +547,8 @@ const MAP_W=480,MAP_L=1670/941*MAP_W/.72,ALT_M=.21,A3='assets/world/';
 World3D.init(gv);if(new URLSearchParams(location.search).has('flat'))World3D.ok=false;
 World3D.scale=Math.min(window.devicePixelRatio||1,1.75);
 const CLOSE3={7:['signoria',-85,144,193.96,359.97],8:['arno',-121,-104,193.96,359.97],9:['opera',95,-82,193.96,359.97],10:['lake',-97,-143,193.96,359.97],1:['isle5',-49,20.7,194,330],2:['isle6',-106.6,-74,194,330],3:['isle7',-154.6,26.6,194,330],4:['isle8',-39.4,168.6,194,330],5:['isle9',32.6,44.4,194,330],6:['isle10',-29.8,-85.8,194,330]};
+// 단계별 시간대: tint=전체 색조, fog=하늘색, night=창문 불빛
+const MOOD={8:{tint:[1.09,.93,.80],fog:[1,.835,.70],night:.35},10:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},3:{tint:[1.09,.95,.80],fog:[1,.87,.74],night:0},6:{tint:[.86,.90,1],fog:[.74,.80,.88],night:0},5:{tint:[1.02,1,.97],fog:[.95,.95,.94],night:0}};
 const LAND3={
   firenze:[['두오모 대성당',132,292,150],['조토의 종탑',32,260,134],['산 조반니 세례당',-20,295,58],['베키오 궁전',58,-140,142],['베키오 다리',-172,-282,30],['산 로렌초 성당',-152,505,80]],
   zurich:[['그로스뮌스터',1,130,112],['프라우뮌스터',-166,97,133],['성 페터 교회',-206,247,128],['취리히 오페라하우스',222,-452,64]],
@@ -554,7 +556,7 @@ const LAND3={
 };
 function world(st){
   const key=st.city||'isle',c=CLOSE3[st.id];
-  return {key,mesh:`${A3}city-${key}.bin?v=57`,base:`${A3}${key}.webp?v=57`,mirror:key!=='isle',close:[`${A3}${c[0]}.webp?v=57`,...c.slice(1)],clockY:key==='firenze'?[-140]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.885,.955,.99]:[.80,.905,.975],fogR:key==='isle'?[330,900]:[300,860]};
+  return {key,mesh:`${A3}city-${key}.bin?v=57`,base:`${A3}${key}.webp?v=57`,mirror:key!=='isle',close:[`${A3}${c[0]}.webp?v=57`,...c.slice(1)],clockY:key==='firenze'?[-140]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.885,.955,.99]:[.80,.905,.975],fogR:key==='isle'?[330,900]:[300,860],...(MOOD[st.id]||{})};
 }
 let W3D=null; // 지금 단계가 3D로 그려지면 그 세계
 const alt3=y=>Math.max(0,surfToAlt(GROUND-22-y));
@@ -565,10 +567,28 @@ function cam3(){
   const land=P.state==='landed'?easeOut(clamp(P.landT/1.2,0,1)):0;
   World3D.setCam({x:p[0],y:p[1],z:p[2],dist:(136+299*h)*(1-.08*land),pitch:(28+38*e)*Math.PI/180,sy:H*(.35+.045*n+.275*Math.pow(n,1.65)),W,H});
 }
+// 새·열기구·선물을 3D 세계에 놓는다.
+// 아래에서 올라오는 게 잘 보이도록 높이 차이를 과장한다(부딪히는 순간의 높이는 그대로).
+function skyWorld(e){const w=toWorld(e.x,e.y,e.depth),z=alt3(P.y)*ALT_M,d=w[2]-z;w[2]=Math.max(e.k==='bird'?16:28,z+d*(d<0?3.4:1.7));return w}
+function sky3(){
+  const o=[];
+  for(const e of sky){
+    if(!e.on||e.done||e.k==='lift'||(e.k==='gift'&&e.got))continue;
+    const [x,y,z]=skyWorld(e),g=clamp(e.t*2.5,0,1);
+    if(e.k==='bird'){const d=Math.sign(e.v);[[0,0],[-1,-.75],[-1,.8],[-2,-1.5],[-2,1.6]].forEach(([a,b],i)=>o.push({k:'bird',x:x+d*a*14,y:y+b*14,z:z+Math.sin(e.t*2.4+i)*1.6+(i%2)*2,s:6.4*g,r:d>0?0:Math.PI,flap:Math.sin(e.t*9+i*.9)*.75+.12}))}
+    else if(e.k==='balloon')o.push({k:'balloon',x,y,z:z-26+Math.sin(e.t*1.4)*1.5,s:17*g,r:e.t*.12+e.ph,t:[[1,.47,.38],[.30,.68,.90],[1,.74,.25]][e.col]});
+    else o.push({k:'gift',x,y,z:z-18+Math.sin(e.t*2.2)*1.5,s:10*g,r:Math.sin(e.t*.9)*.6});
+  }
+  // 멀리 떠다니는 풍경용 열기구와 갈매기
+  if(site.city){const a=t*.012;for(let i=0;i<3;i++)o.push({k:'balloon',x:-260+i*250+Math.sin(a*6+i*2)*24,y:(.5-site.mapV)*MAP_L+430+i*70,z:120+i*28+Math.sin(t*.5+i)*4,s:9,r:t*.05+i,t:[[1,.55,.42],[.42,.74,.55],[.98,.76,.34]][i]})}
+  else for(let i=0;i<4;i++){const a=t*.22+i*1.6;o.push({k:'bird',x:150+Math.cos(a)*(60+i*14),y:300+Math.sin(a)*(60+i*14),z:78+i*7,s:2.6,r:a+Math.PI/2,flap:Math.sin(t*5+i)*.45+.1})}
+  return o;
+}
 function draw3(){
   const p=toWorld(P.x,P.y,P.depth),tg=toWorld(target.x,GROUND-22,target.depth),h=alt3(P.y)/MAXALT,near=clamp(1-alt3(P.y)/520,0,1),z=p[2],air=P.state==='chute'||P.state==='fall';
   const water=site.kind==='buoy',landed=P.state==='landed';
   World3D.render(W3D,{site:[((site.mapU-.5))*MAP_W,(.5-site.mapV)*MAP_L,site.id],t,h,target:[tg[0],tg[1],target.w/2/W*MAP_W,1],water,clockY:W3D.clockY,
+    dyn:sky3(),wind:clamp(Math.abs(wind?.current||wind?.v||0)/90,0,1),cheer:landed&&P.result.rating>0?1.5:0,
     shadow:[p[0]+z*.62,p[1]+z*.48,P.state==='chute'?9+4*near:6,air?.10+.34*near:landed?0:0]});
 }
 
@@ -668,10 +688,11 @@ function openGift(e){
   for(let i=0;i<12;i++)drops.push({x:rnd(-20,20),y:rnd(-20,20),vx:rnd(-120,120),vy:rnd(-170,-40),t:0,f:'conf',c:['#ff7a66','#ffd04a','#5fc77c','#59b7ec'][i%4],r:rnd(0,6)});
 }
 // 아래에 있을 땐 작게, 다가오면 커지고 위로 지나간다.
-function skyProject(e){if(W3D){const q=mapProject(e.x,e.y,e.depth),dy=e.y-P.y,k=World3D.project(...toWorld(e.x,e.y,e.depth)).k;return {x:q.x,y:q.y+dy*.07,s:clamp(k*MAP_W/W/2.05,.45,1.45)*W/390,dy}}const q=mapProject(e.x,e.y,e.depth),dy=e.y-P.y,s=1/(1+Math.max(-.45,dy/760));return {x:W/2+(q.x-W/2)*(.72+.28*Math.min(1,s)),y:q.y+dy*.13,s:Math.min(1.5,s)*W/390,dy}}
+function skyProject(e){if(W3D){const q=World3D.project(...skyWorld(e)),dy=e.y-P.y,k=q.k;return {x:q.x,y:q.y,s:clamp(k*MAP_W/W/2.05,.45,1.45)*W/390,dy}}const q=mapProject(e.x,e.y,e.depth),dy=e.y-P.y,s=1/(1+Math.max(-.45,dy/760));return {x:W/2+(q.x-W/2)*(.72+.28*Math.min(1,s)),y:q.y+dy*.13,s:Math.min(1.5,s)*W/390,dy}}
 function drawSky(front){
   for(const e of sky){
     if(!e.on||e.done||(e.k==='gift'&&e.got))continue;
+    if(W3D&&e.k!=='lift')continue;
     const q=skyProject(e);if((q.dy<-30)!==front)continue;if(q.y<-160||q.y>H+160)continue;
     const a=clamp(e.t*3,0,1)*clamp(1+(q.dy+260)/320,0,1);if(a<=0)continue;ctx.save();ctx.globalAlpha=a;ctx.translate(q.x,q.y);ctx.scale(q.s,q.s);
     if(e.k==='bird')drawBirds(e);else if(e.k==='balloon')drawBalloon(e);else if(e.k==='gift')drawGift(e);else drawLift(e);
