@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v57-world3d">
+<meta name="game-build" content="v58-world3d">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -18,7 +18,7 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 </head>
 <body>
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
-<script src="world3d.js?v=57"></script>
+<script src="world3d.js?v=58"></script>
 <script>
 const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
@@ -1099,6 +1099,9 @@ addEventListener('keyup',e=>{if(e.key==='ArrowLeft')input.left=false;if(e.key===
 
 let last=performance.now();
 let cost=4,slowF=16;
+// 주소 뒤에 ?info 를 붙이면 3D 상태와 속도를 화면에 보여 준다(문제 확인용).
+const INFO=new URLSearchParams(location.search).has('info');let fpsE=60,infoT=performance.now();
+function drawInfo(){const n=performance.now();fpsE+=(1000/Math.max(1,n-infoT)-fpsE)*.05;infoT=n;const S=Object.entries(World3D.sets).map(([k,v])=>`${k}:${v.fail?'실패':v.ready&&v.base?'준비됨':'받는 중'}`).join(' ');chip(`${W3D?'3D':'그림'} · ${Math.round(fpsE)}fps · x${World3D.scale} · ${World3D.ok?'WebGL OK':'WebGL 없음'} ${S}`,H*.62,12);if(World3D.err)chip(World3D.err.slice(0,60),H*.66,11)}
 function loop(now){
   const raw=now-last,dt=Math.min(.033,raw/1000);last=now;updateUI(dt);
   // 착지 직전에는 시간을 살짝 늦춰 마지막 조종을 돕는다.
@@ -1106,7 +1109,7 @@ function loop(now){
   // 화면이 버벅이면 3D 해상도를 조금씩 낮춘다.
   if(W3D&&G.phase==='play'&&!G.paused&&!fade&&raw<200){slowF+=(raw-slowF)*.03;if(slowF>24&&World3D.scale>.8){World3D.scale=Math.max(.8,World3D.scale-.25);slowF=16}}
   if(!G.paused)update(dt*slow);
-  const t0=performance.now();draw();drawFade();windSound();
+  const t0=performance.now();draw();drawFade();if(INFO)drawInfo();windSound();
   // 느린 기기에서는 줄 간격을 넓혀 부드러움을 지킨다.
   cost+=(performance.now()-t0-cost)*.05;if(cost>13&&stripStep<6){stripStep++;cost=8}requestAnimationFrame(loop);
 }
