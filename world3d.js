@@ -101,6 +101,8 @@ void main(){float s=dot(p.xy,vec2(-N.y,N.x)),dn=top-p.z,up=p.z-(top-D);float gl0
     mk('balloon',b=>{const pr=[[.30,.95],[.55,1.2],[.86,1.62],[1.0,2.1],[.93,2.55],[.68,2.92],[.34,3.12],[0,3.18]];b.lathe(0,0,pr,20,i=>(i>>1)%2?CR:WH,1);b.lathe(0,0,[[.33,.86],[.31,.98]],20,C(240,184,76));b.lathe(0,0,[[1.015,2.02],[1.015,2.16]],20,C(255,214,96));
       b.box(0,0,0,.24,.24,.36,C(190,130,80));b.box(0,0,.33,.27,.27,.06,C(140,90,56));for(const x of[-1,1])for(const y of[-1,1]){const p=(k,o)=>[x*(.22+.05*k)+o,y*(.22+.05*k),.36+.54*k];b.quad(p(0,-.012),p(0,.012),p(1,.012),p(1,-.012),C(120,84,60));b.quad(p(0,.012),p(0,-.012),p(1,-.012),p(1,.012),C(120,84,60))}
       b.lathe(0,0,[[.05,.66],[.09,.74],[.03,.92],[0,.95]],7,C(255,176,60));b.blob(0,-.06,.46,.11,.15,C(236,120,90),8,0);b.blob(0,-.06,.64,.12,.12,C(250,246,240),9,0);for(const x of[-.05,.05]){b.blob(x,-.165,.66,.022,.026,C(40,36,40),5,0);b.blob(x*1.6,-.03,.80,.04,.11,C(250,246,240),6,0)}});
+    // 구름 고리: 위에서 통과하는 도넛
+    mk('ring',b=>{const n=28,m=8;for(let i=0;i<n;i++)for(let j=0;j<m;j++){const p=(a,c)=>{const u=a/n*6.28318,v=c/m*6.28318,r=1+.085*Math.cos(v);return[r*Math.cos(u),r*Math.sin(u),.085*Math.sin(v)]};b.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),(i>>1)%2?CR:WH,1)}});
     mk('gift',b=>{const r=C(255,104,92),y=C(255,222,120);b.box(0,0,0,.62,.62,.95,r);b.box(0,0,.90,.70,.70,.24,C(255,132,120));b.box(0,0,-.01,.66,.13,1.0,y);b.box(0,0,-.01,.13,.66,1.0,y);b.box(0,0,1.10,.71,.14,.06,y);b.box(0,0,1.10,.14,.71,.06,y);b.blob(-.24,0,1.32,.25,.17,y,8,0);b.blob(.24,0,1.32,.25,.17,y,8,0);
       [[-.62,.1,3.0,C(255,112,134)],[.62,.1,3.05,C(88,186,240)],[0,-.15,3.6,C(255,208,72)]].forEach(([x,q,z,c])=>{b.blob(x,q,z,.52,.62,c,12,0);b.lathe(x,q,[[.09,z-.72],[0,z-.58]],5,c);for(const o of[.014,-.014])b.quad([x-o,q,z-.66],[x+o,q,z-.66],[o,0,1.35],[-o,0,1.35],C(255,255,255))})});
     return M}
@@ -126,11 +128,11 @@ void main(){float s=dot(p.xy,vec2(-N.y,N.x)),dn=top-p.z,up=p.z-(top-D);float gl0
   W3.usable=d=>{const S=W3.sets[d.key];return W3.ok&&S&&!S.fail&&S.ready&&!!S.base};
   // ---------- 카메라 ----------
   W3.setCam=(c)=>{ // c:{x,y,z,dist,pitch,sy,W,H}: 주인공이 화면 (가운데, sy)에 오도록 카메라를 둔다
-    const f=.80*c.H,oy=(c.sy-c.H/2)/f,a=c.pitch,F=[0,Math.cos(a),-Math.sin(a)],U=[0,Math.sin(a),Math.cos(a)],k=Math.hypot(1,oy);const D=c.dist/k;
-    cam={x:c.x-0,y:c.y-(F[1]-U[1]*oy)*D,z:c.z-(F[2]-U[2]*oy)*D,F,U,f,W:c.W,H:c.H,fx:c.x,fy:c.y};
-    const n=Math.max(2,D*.12),r=5000,A=(r+n)/(n-r),B=2*r*n/(n-r),sx=2*f/c.W,sv=2*f/c.H,e=[cam.x,cam.y,cam.z],dt=v=>v[0]*e[0]+v[1]*e[1]+v[2]*e[2],R=[1,0,0];
+    const f=.80*c.H*(c.fk||1),oy=(c.sy-c.H/2)/f,a=c.pitch,ro=c.roll||0,cr=Math.cos(ro),sr=Math.sin(ro),F=[0,Math.cos(a),-Math.sin(a)],U0=[0,Math.sin(a),Math.cos(a)],R=[cr,U0[1]*sr,U0[2]*sr],U=[-sr,U0[1]*cr,U0[2]*cr],k=Math.hypot(1,oy);const D=c.dist/k;
+    cam={R,x:c.x-(F[0]-U[0]*oy)*D,y:c.y-(F[1]-U[1]*oy)*D,z:c.z-(F[2]-U[2]*oy)*D,F,U,f,W:c.W,H:c.H,fx:c.x,fy:c.y};
+    const n=Math.max(2,D*.12),r=5000,A=(r+n)/(n-r),B=2*r*n/(n-r),sx=2*f/c.W,sv=2*f/c.H,e=[cam.x,cam.y,cam.z],dt=v=>v[0]*e[0]+v[1]*e[1]+v[2]*e[2]
     const v=[[R[0]*sx,U[0]*sv,-F[0]*A*-1*-1,F[0]],0];cam.VP=new Float32Array([sx*R[0],sv*U[0],-A*F[0],F[0],sx*R[1],sv*U[1],-A*F[1],F[1],sx*R[2],sv*U[2],-A*F[2],F[2],-sx*dt(R),-sv*dt(U),A*dt(F)+B,-dt(F)]);return cam};
-  W3.project=(x,y,z)=>{const d=[x-cam.x,y-cam.y,z-cam.z],D=Math.max(4,d[1]*cam.F[1]+d[2]*cam.F[2]),k=cam.f/D;return{x:cam.W/2+d[0]*k,y:cam.H/2-(d[1]*cam.U[1]+d[2]*cam.U[2])*k,k,D}};
+  W3.project=(x,y,z)=>{const d=[x-cam.x,y-cam.y,z-cam.z],D=Math.max(4,d[1]*cam.F[1]+d[2]*cam.F[2]),k=cam.f/D;return{x:cam.W/2+(d[0]*cam.R[0]+d[1]*cam.R[1]+d[2]*cam.R[2])*k,y:cam.H/2-(d[0]*cam.U[0]+d[1]*cam.U[1]+d[2]*cam.U[2])*k,k,D}};
   let quad;
   W3.render=(d,s)=>{const S=W3.sets[d.key];if(!cam||!S)return;const w=Math.round(cam.W*W3.scale),h=Math.round(cam.H*W3.scale);if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h}group(S,s.site);
     gl.viewport(0,0,w,h);const fg=d.fog||[.80,.905,.975];gl.clearColor(...fg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
