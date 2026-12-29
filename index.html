@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v60-feel">
+<meta name="game-build" content="v61-real-risk">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -207,18 +207,19 @@ function jump(){
 }
 function openChute(){
   if(P.state!=='fall')return;const a=alt(P.y),d=dangerThreshold(),tangled=P.flip>.12&&P.flip<.72;
-  P.state='chute';P.openAlt=a;P.flip=0;P.daring=a>=d&&a<d+48;P.openV=P.vy;
+  P.state='chute';P.openAlt=a;P.flip=0;P.late=a>=d?0:a>=d*.62?1:2; // 1: 덜 펴져 엉덩방아, 2: 너무 늦음
+  P.daring=a>=d&&a<d+48;P.openV=P.vy;
   const k=clamp(P.vy/FALLV,.4,1);FX.freeze=.055;FX.jv=-620*k;FX.punch=.17*k;FX.shake=.55*k;P.swv=(P.bank||.4)*2.6*k;
   noise(.42,260,900,.5*k,.6);noise(.16,1400,500,.28*k,.9,.05);sfx(120,.28,'sine',.26,-50);sfx(300,.3,'sine',.14,520);buzz([12,20,46]);
   if(tangled){P.spin=1.3;P.stun=.9;P.tangle=1;pop('앗, 줄이 꼬였어요!',W/2,H*.42-72,'#e2604b',22)}
   else if(P.daring){slam('강심장!','#ff7a1c','점수 2배');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.16,'triangle',.12),i*60));FX.flash=.5}
-  else if(a<d)pop('늦었다?!',W/2,H*.42-72,'#e2604b',24);
+  else if(P.late)pop(P.late===2?'너무 늦었어요!':'앗, 덜 펴졌어요!',W/2,H*.42-72,'#e2604b',24);
   else if(a<BONUS_ALT)pop('과감해! 점수 1.5배',W/2,H*.42-72,'#ff9f1c',22);
 }
 
 function land(){
   P.touchSpeed=P.vy;
-  const s=P.state==='chute'&&P.vy<190;
+  const s=P.state==='chute'&&P.late!==2&&(P.vy<190||P.late===1);
   const d=groundDist(P.x-target.x,P.depth-target.depth);
   const soft=s&&P.flareGood&&P.vy<120;
   let acc=0,label;
@@ -227,15 +228,16 @@ function land(){
   else if(d<target.w*.40){acc=60;label='좋아요!'}
   else if(d<target.w*.62){acc=30;label='아슬아슬!'}
   else label=site.kind==='buoy'?'부표를 놓쳤어요':site.kind==='roof'?'옥상 표적을 벗어났어요':'표적에서 벗어났어요';
-  const bold=(s&&acc>0&&P.openAlt<BONUS_ALT)?Math.round(clamp((BONUS_ALT-P.openAlt)/Math.max(40,BONUS_ALT-dangerThreshold())*100,0,100)):0;
+  if(P.late===1&&acc>30){acc=30;label='엉덩방아!'}
+  const bold=(s&&!P.late&&acc>0&&P.openAlt<BONUS_ALT)?Math.round(clamp((BONUS_ALT-P.openAlt)/Math.max(40,BONUS_ALT-dangerThreshold())*100,0,100)):0;
   const starPts=P.stars*10,windPts=(P.gustPts||0)*(gear.bonus||1)+(P.adv||0),starsBefore=totalStars();
-  const multiplier=s&&P.openAlt!==null?(P.daring?2:P.openAlt<BONUS_ALT?1.5:1):1;
+  const multiplier=s&&P.openAlt!==null&&!P.late?(P.daring?2:P.openAlt<BONUS_ALT?1.5:1):1;
   const missCM=Math.round(d/Math.max(1,W)*3000);
   let bestCM=null,newBest=false;
   if(s&&acc>0){try{const key=`parachute-best-cm-stage-${site.id}`,old=localStorage.getItem(key);bestCM=old===null?null:Number(old);newBest=bestCM===null||missCM<bestCM;if(newBest){bestCM=missCM;localStorage.setItem(key,String(bestCM))}}catch(e){bestCM=missCM}}
   const pts=s?Math.round((acc+starPts+windPts+(soft&&acc>0?20:0))*multiplier)+Math.min(bold,100):Math.floor((starPts+windPts)/2);
   const rating=!s?0:(acc===100&&soft?3:acc===100?2:acc>0?1:0);
-  P.result={safe:s,soft,rating,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
+  P.result={safe:s,soft,rating,late:P.late||0,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
   if(rating>(SAVE.stars[site.id]||0)){SAVE.stars[site.id]=rating;save();const now=totalStars();G.unlock=CHUTES.filter(c=>c.need>starsBefore&&c.need<=now).map(c=>({...c})).pop()||null}
   if(!SAVE.best)SAVE.best={};const topPts=SAVE.best[site.id]||0;P.result.topPts=topPts;P.result.newTop=pts>topPts&&rating>0;if(P.result.newTop){SAVE.best[site.id]=pts;save()}
   if(rating>=2)throwConfetti(rating===3?90:45);
@@ -248,7 +250,7 @@ function land(){
   // 닿는 순간: 잠깐 멈췄다가 카메라가 출렁이고, 구경꾼이 반응한다.
   FX.freeze=s?(acc===100?.11:.06):.09;FX.shake=s?(soft?.35:.6):1.2;FX.punch=s?.07:.13;FX.jv=s?130:320;if(acc===100)FX.flash=.7;
   noise(.3,s?500:240,120,s?.22:.5,.6);if(acc>0)cheerSound(acc===100?1.25:acc===60?.9:.55);else noise(.9,520,330,.10,1.6,.25);
-  slam(!s?'쿵!':acc===100?'정중앙!':acc===60?'멋진 착지!':acc?'아슬아슬!':'아깝다!',acc===100?'#ff7a1c':acc?'#e2604b':'#7d6a5c',soft&&acc?'사뿐히 내려앉았어요':'');
+  slam(!s?'쿵!':acc===100?'정중앙!':acc===60?'멋진 착지!':P.late===1?'엉덩방아!':acc?'아슬아슬!':'아깝다!',acc===100?'#ff7a1c':acc?'#e2604b':'#7d6a5c',soft&&acc?'사뿐히 내려앉았어요':'');
 }
 function next(){if(G.stage>=STAGE_PLAN.length)goSelect();else startStage(G.stage+1)}
 
@@ -295,7 +297,7 @@ function update(dt){
       if(currentAlt<=90&&currentAlt>12&&!P.flareCallout){P.flareCallout=true;pop('브레이크 타이밍!',W/2,H*.42-52,'#e66d91',20);sfx(620,.1,'triangle',.08,150)}
       
       const pilotBrake=gear.flare*weather.flare*P.ch.flare;
-      const tv=(FALLV-(FALLV-glideV(currentAlt))*e-78*P.flare*pilotBrake-72*P.lift*(1-P.flare))*weather.fall*gear.fall*P.ch.fall;P.vy+=(tv-P.vy)*Math.min(1,(3+6*P.chute+5*P.flare)*dt);
+      const tv=(FALLV-(FALLV-glideV(currentAlt))*e-78*P.flare*pilotBrake-72*P.lift*(1-P.flare))*weather.fall*gear.fall*P.ch.fall;P.vy+=(tv-P.vy)*Math.min(1,(3+6*P.chute+5*P.flare)*(P.late===2?.10:P.late?.45:1)*dt);
       P.bank+=(steer*P.ch.steer-P.bank)*Math.min(1,dt*(steer===0?4.2:9.0)*gear.control);
       P.vx+=(P.bank*620*gear.control+wind.current*1.55*e*weather.wind*site.wind*gear.wind*P.ch.wind-P.vx*1.9)*dt;P.vx=clamp(P.vx,-390,390);
     }
@@ -970,7 +972,7 @@ function chip(s,y,size=14,col=INK,fill='rgba(255,250,240,.95)',cx=W/2){
 }
 
 // ---------- HUD ----------
-const flareOpen=()=>P.state==='chute'&&alt(P.y)<=90&&alt(P.y)>12;
+const flareOpen=()=>P.state==='chute'&&!P.late&&alt(P.y)<=90&&alt(P.y)>12;
 const padR=()=>Math.min(46,W*.12);
 function drawHUD(){
   if(G.phase!=='play'||P.state==='landed')return;
@@ -1055,7 +1057,7 @@ function drawCard(){
   const T=P.landT-1.45;if(T<0)return;
   const r=P.result,win=r.rating>0,a=Math.min(1,T*4),back=1-Math.pow(1-a,3),cw=Math.min(W-28,350),ch=206,x=(W-cw)/2,y=ST+14-(1-back)*40;
   ctx.save();ctx.globalAlpha=a;panel(x,y,cw,ch,26);
-  const head=!r.safe?'쿵! 너무 빨랐어요':r.acc===100?'정중앙 착지!':r.acc===60?'멋진 착지!':r.acc>0?'아슬아슬 성공!':'표적을 놓쳤어요';
+  const head=r.late===1&&r.acc?'엉덩방아 착지!':!r.safe?'쿵! 너무 빨랐어요':r.acc===100?'정중앙 착지!':r.acc===60?'멋진 착지!':r.acc>0?'아슬아슬 성공!':'표적을 놓쳤어요';
   txt(head,W/2,y+28,24,win?'#e2604b':'#8b7767','center',false);
   for(let i=0;i<3;i++){
     const at=.25+i*.28,p=clamp((T-at)/.22,0,1),sx=W/2+(i-1)*58,sy=y+76-(i===1?6:0),R=i===1?23:19;
@@ -1068,7 +1070,7 @@ function drawCard(){
   const rows=[`중심에서 ${r.missCM}cm`];if(r.newTop)rows.push('최고 점수!');else if(r.topPts)rows.push(`최고 ${r.topPts}점`);
   txt(rows.join('  ·  '),W/2,y+149,13,r.newTop?'#d98412':'#9b7f68','center',false);
   const b=[];if(r.softPts)b.push('부드러운 착지 +20');if(r.starPts)b.push(`별 +${r.starPts}`);if(r.windPts)b.push(`모험 +${r.windPts}`);if(r.multiplier>1&&win)b.push(`늦게 펼치기 ×${r.multiplier}`);
-  const tip=win?b.slice(0,3).join('   '):!r.safe?'낙하산을 조금 더 일찍 펼쳐 보세요':'바람 반대쪽으로 미리 움직여 보세요';
+  const tip=r.late===1?'빨간 구간 바로 위에서 펼치면 점수가 두 배예요':win?b.slice(0,3).join('   '):!r.safe?'낙하산을 조금 더 일찍 펼쳐 보세요':'바람 반대쪽으로 미리 움직여 보세요';
   if(tip){let z=12;while(z>9&&textW(tip,z)>cw-50)z-=.5;rr(x+14,y+168,cw-28,26,13);ctx.fillStyle='#f6ead6';ctx.fill();txt(tip,W/2,y+182,z,'#8a6a50','center',false)}
   ctx.restore();
   if(T<.35)return;
