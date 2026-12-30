@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v61-real-risk">
+<meta name="game-build" content="v62-fever">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -147,14 +147,15 @@ function newJump(){
   const tw=site.targetW||76;
   const targetX=W*(site.x??.52);target={x:targetX,baseX:targetX,depth:site.depth||0,w:tw,vx:0,phase:rnd(0,Math.PI*2),moveAmp:site.moveAmp?W*site.moveAmp:0,moveRate:site.moveRate||0};
   const startY=GROUND-22-(site.dropAlt/MAXALT)*(GROUND-22-START_Y);
-  P={x:plane.x,y:startY,startY,depth:0,vz:0,vx:0,vy:0,air:0,flip:0,tricks:0,combo:0,swing:0,swv:0,beep:0,daring:false,ch,state:'plane',chute:0,openAlt:null,stars:0,rot:0,bank:0,spin:0,flare:0,flareGood:false,flareAt:null,flareCallout:false,flareUsed:false,flareHold:0,gustPts:0,landT:0,result:null};
-  resetFX();makeRoute(target.x);
+  P={x:plane.x,y:startY,startY,depth:0,vz:0,vx:0,vy:0,air:0,flip:0,tricks:0,combo:0,swing:0,swv:0,beep:0,daring:false,late:0,fever:0,fev:0,big:1,boing:0,t0:t,ch,state:'plane',chute:0,openAlt:null,stars:0,rot:0,bank:0,spin:0,flare:0,flareGood:false,flareAt:null,flareCallout:false,flareUsed:false,flareHold:0,gustPts:0,landT:0,result:null};
+  resetFX();pickMod();makeRoute(target.x);
   clouds=[];for(let i=0;i<16;i++)clouds.push({x:Math.random()*W,y:rnd(260,GROUND-600),s:rnd(.6,1.4)});
   setupSky();
   camY=0;G.phase='play';
 }
 function targetFutureX(seconds=0){
-  if(!target||site?.kind!=='buoy')return target?.x??0;
+  if(!target||(site?.kind!=='buoy'&&!target.run))return target?.x??0;
+  if(target.tired!=null)return target.tired;
   return clamp(target.baseX+Math.sin((t+seconds)*target.moveRate+target.phase)*target.moveAmp,target.w/2,W-target.w/2);
 }
 function alt(y){return Math.max(0,Math.round(surfToAlt(GROUND-22-y)))}
@@ -180,12 +181,67 @@ function timeScale(raw){
   if(P?.state==='chute'){const a=alt(P.y);if(a<16)return .5;if(a<34)return .72}
   return 1;
 }
+// ---------- 변덕쟁이 하늘: 가끔 규칙이 바뀐다 ----------
+const MODS=[
+  {id:'big',name:'왕곰 주의보',sub:'곰이 커졌어요! 표적도 커져요',col:'#e0703c',mult:1},
+  {id:'moon',name:'달나라 중력',sub:'천천히 떨어져요. 공중제비 실컷!',col:'#7a6ad8',mult:1},
+  {id:'stars',name:'별 소나기',sub:'별이 잔뜩 쏟아져요',col:'#d99a1c',mult:1},
+  {id:'run',name:'도망치는 표적',sub:'땅 가까이 가면 지쳐요 · 점수 1.5배',col:'#e0506a',mult:1.5},
+  {id:'birds',name:'새들의 대이동',sub:'새 떼가 줄줄이 와요 · 점수 1.5배',col:'#4a92d8',mult:1.5,events:[['bird',680],['bird',540],['bird',400],['gift',300],['bird',210]]},
+  {id:'bounce',name:'통통 대잔치',sub:'열기구를 밟고 튀어 올라요',col:'#38a86a',mult:1,events:[['balloon',640],['balloon',480],['balloon',330],['balloon',200]]},
+  {id:'turbo',name:'초고속 낙하',sub:'엄청 빨라요 · 점수 2배',col:'#e2452f',mult:2}
+];
+let MOD=null,lastMod='';
+function pickMod(){
+  const f=new URLSearchParams(location.search).get('mod');MOD=null;
+  if(f)MOD=MODS.find(m=>m.id===f)||null;else if((SAVE.falls||0)>=2&&Math.random()<.5){const o=MODS.filter(m=>m.id!==lastMod);MOD=o[Math.floor(Math.random()*o.length)]}
+  // 탑에 가리는 광장과 원래 움직이는 물 위 표적에서는 도망치지 않는다.
+  if(MOD?.id==='run'&&(site.id===7||site.kind==='buoy'))MOD=MODS[5];
+  lastMod=MOD?.id||'';if(!MOD)return;
+  if(MOD.id==='big'){gear.wing*=1.38;P.big=1.45;target.w*=1.3}
+  if(MOD.id==='moon'){weather={...weather,dive:weather.dive*.66}}
+  if(MOD.id==='turbo'){weather={...weather,dive:weather.dive*1.32}}
+  if(MOD.id==='run'){target.moveAmp=W*.085;target.moveRate=1.0;target.run=true}
+}
+const streakMul=()=>1+Math.min(5,SAVE.streak||0)*.1;
+// ---------- 피버: 멋진 동작을 이어 가면 폭주한다 ----------
+function feverAdd(v){if(P.fev>0||P.state==='landed'||P.state==='plane')return;P.fever=Math.min(100,P.fever+v);if(P.fever>=100)startFever()}
+function startFever(){
+  P.fev=6.5;P.fever=100;P.fevN=0;P.fevT=0;FX.freeze=.09;FX.flash=1;FX.punch=-.10;FX.shake=.6;slam('피버!!','#ff4f7a','점수 2배 · 무적 · 자석');[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.15),i*55));noise(.8,400,3000,.3);buzz([20,30,20,30,60]);
+}
+function updateFever(dt){
+  if(!(P.fev>0))return;P.fev-=dt;P.fever=Math.max(0,P.fev/6.5*100);P.fevT-=dt;
+  if(P.fevT<=0){P.fevT=.13;const n=[0,4,7,12,7,4,9,16][P.fevN++%8];sfx(392*Math.pow(2,n/12),.10,'triangle',.055)}
+  if(P.fev<=0){P.fev=0;P.fever=0;pop('피버 끝!',W/2,ST+H*.205,'#8a63e0',18)}
+}
+const RB7=['#ff5d6c','#ff9a3c','#ffd93d','#5fd37a','#4db7ff','#a678f0'];
+function drawFeverTrail(cx,cy){
+  if(!(P.fev>0))return;const a=Math.min(1,P.fev*1.5)*Math.min(1,(6.5-P.fev)*5),bw=W*.034*(P.big||1);ctx.save();ctx.globalAlpha=.88*a;ctx.lineCap='round';ctx.lineWidth=bw+1.5;
+  RB7.forEach((c,i)=>{const o=(i-2.5)*bw;ctx.strokeStyle=c;ctx.beginPath();for(let k=0;k<=12;k++){const y=cy-k/12*(cy+30),x=cx+o*(1-k*.02)+Math.sin(t*9-k*.75)*k*2.1-P.vx*.0016*k*k;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()});
+  for(let i=0;i<9;i++){const k=(t*1.3+i/9)%1;ctx.globalAlpha=a*(1-k);drawStar(cx+Math.sin(i*2.4+t*2)*W*.17,cy-k*H*.34,6+3*(i%3),t*4+i)}ctx.restore();
+}
+function drawFeverFrame(){
+  if(P.state==='landed'||P.state==='plane')return;
+  if(P.fev>0){const a=Math.min(1,P.fev*1.5);ctx.save();for(let i=0;i<6;i++){ctx.globalAlpha=a*(.5-.075*i);ctx.strokeStyle=RB7[(i+Math.floor(t*12))%6];ctx.lineWidth=7;rr(3+i*6,3+i*6,W-6-i*12,H-6-i*12,26);ctx.stroke()}ctx.restore()}
+  const w=Math.min(150,W*.36),x=W/2-w/2,y=ST+64,k=clamp(P.fever/100,0,1),hot=P.fev>0,pu=hot||P.fever>75?1+Math.sin(t*14)*.04:1;
+  ctx.save();ctx.translate(W/2,y+7);ctx.scale(pu,pu);ctx.translate(-W/2,-y-7);panel(x-3,y-3,w+6,20,10);rr(x,y,w,14,7);ctx.fillStyle='#ecdfc9';ctx.fill();
+  if(k>.02){ctx.save();rr(x,y,w,14,7);ctx.clip();const g=ctx.createLinearGradient(x,0,x+w,0);if(hot)RB7.forEach((c,i)=>g.addColorStop((i/6+t*.7)%1,c));else{g.addColorStop(0,'#ffc93f');g.addColorStop(1,'#ff5f7a')}ctx.fillStyle=g;ctx.fillRect(x,y,w*k,14);ctx.restore()}
+  txt(hot?`피버 ${P.fev.toFixed(1)}`:'피버',W/2,y+8,11,k>.5||hot?'#fff':INK,'center',k>.5||hot);ctx.restore();
+}
+// 비행기에 타고 있을 때 오늘의 하늘과 연속 기록을 알려 준다.
+function drawSkyCard(){
+  if(P.state!=='plane')return;const st=SAVE.streak||0;let y=ST+H*.105;
+  if(MOD){const k=easeOut(clamp((t-P.t0)/.35,0,1)),w=Math.min(W-48,300);ctx.save();ctx.translate(W/2,y+22);ctx.scale(.6+.4*k,.6+.4*k);ctx.rotate(Math.sin(t*3)*.012-.015);ctx.globalAlpha=k;panel(-w/2,-29,w,62,20,MOD.col);rr(-w/2+4,-25,w-8,54,17);ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);txt(MOD.name,0,-7,21,'#fff','center',false);let z=12.5;while(z>9&&textW(MOD.sub,z)>w-26)z-=.5;txt(MOD.sub,0,17,z,'#fff','center',false);ctx.restore();y+=74}
+  if(st>=2)chip(`${st}연속 성공! 점수 +${Math.round((streakMul()-1)*100)}%`,y,14,'#fff','#e2604b');
+}
+
 // 자유낙하 길: 고리는 위쪽, 별은 아래쪽 활공 구간에 놓인다.
 let rings=[];
 function makeRoute(x0){
   const ph=rnd(0,6.28),yOf=a=>GROUND-22-a*ALTPX,at=u=>clamp(x0+(target.x-x0)*u+Math.sin(u*6.2+ph)*W*.13,36,W-36),top=site.dropAlt;
   rings=[];for(let a=top-165;a>=440;a-=118){const u=(top-a)/top;rings.push({a,y:yOf(a),x:at(u),depth:target.depth*u*.8,r:33,hit:0,done:false})}
-  stars=[];for(let i=0;i<6;i++){const a=400-i*52,u=(top-a)/top;stars.push({x:at(u),y:yOf(a),depth:target.depth*u,got:false})}
+  const sh=MOD?.id==='stars',n=sh?26:6;
+  stars=[];for(let i=0;i<n;i++){const a=sh?Math.min(top-120,960)-i*(Math.min(top-120,960)-110)/n:400-i*52,u=(top-a)/top;stars.push({x:clamp(at(u)+(sh?Math.sin(i*2.1)*W*.10:0),30,W-30),y:yOf(a),depth:target.depth*u,got:false})}
 }
 function slam(text,col,sub){FX.slam={text,col,sub,t:0}}
 function flip(){
@@ -195,7 +251,7 @@ function flipDone(){
   P.flip=0;P.tricks++;const v=Math.min(30,10+(P.tricks-1)*5);adventure(v,P.tricks===1?'공중제비!':`공중제비 ×${P.tricks}`,'#8a63e0');[0,4,7].forEach((k,i)=>setTimeout(()=>sfx(620*Math.pow(2,(k+P.tricks)/12),.1,'triangle',.11),i*50));buzz(14)}
 function passRings(y0){
   for(const r of rings){if(r.hit)r.hit+=.0001;if(r.done||r.y>P.y||r.y<y0-1)continue;r.done=true;
-    if(groundDist(r.x-P.x,r.depth-P.depth)<r.r){r.hit=1;r.at=t;P.combo++;const perfect=P.combo===rings.length,v=perfect?40:5+P.combo*5;adventure(v,perfect?'모든 고리 통과!':P.combo>1?`고리 ${P.combo}연속`:'고리 통과!',perfect?'#d98412':'#3f9fe0');sfx(523*Math.pow(2,[0,2,4,7,9,12,14][Math.min(6,P.combo-1)]/12),.24,'triangle',.16,60);noise(.22,900,2600,.12);FX.punch=-.05;FX.flash=.35;buzz(16)}
+    if(groundDist(r.x-P.x,r.depth-P.depth)<r.r*(P.fev>0?1.6:1)){r.hit=1;r.at=t;P.combo++;const perfect=P.combo===rings.length,v=perfect?40:5+P.combo*5;adventure(v,perfect?'모든 고리 통과!':P.combo>1?`고리 ${P.combo}연속`:'고리 통과!',perfect?'#d98412':'#3f9fe0');sfx(523*Math.pow(2,[0,2,4,7,9,12,14][Math.min(6,P.combo-1)]/12),.24,'triangle',.16,60);noise(.22,900,2600,.12);FX.punch=-.05;FX.flash=.35;buzz(16)}
     else P.combo=0;}
 }
 
@@ -235,9 +291,10 @@ function land(){
   const missCM=Math.round(d/Math.max(1,W)*3000);
   let bestCM=null,newBest=false;
   if(s&&acc>0){try{const key=`parachute-best-cm-stage-${site.id}`,old=localStorage.getItem(key);bestCM=old===null?null:Number(old);newBest=bestCM===null||missCM<bestCM;if(newBest){bestCM=missCM;localStorage.setItem(key,String(bestCM))}}catch(e){bestCM=missCM}}
-  const pts=s?Math.round((acc+starPts+windPts+(soft&&acc>0?20:0))*multiplier)+Math.min(bold,100):Math.floor((starPts+windPts)/2);
+  const pts=s?Math.round((acc+starPts+windPts+(soft&&acc>0?20:0))*multiplier*(MOD?.mult||1)*streakMul())+Math.min(bold,100):Math.floor((starPts+windPts)/2);
   const rating=!s?0:(acc===100&&soft?3:acc===100?2:acc>0?1:0);
-  P.result={safe:s,soft,rating,late:P.late||0,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
+  const streakWas=SAVE.streak||0;SAVE.streak=rating>0?streakWas+1:0;save();
+  P.result={streak:SAVE.streak,lost:rating?0:streakWas,mod:MOD?.mult>1?MOD:null,safe:s,soft,rating,late:P.late||0,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
   if(rating>(SAVE.stars[site.id]||0)){SAVE.stars[site.id]=rating;save();const now=totalStars();G.unlock=CHUTES.filter(c=>c.need>starsBefore&&c.need<=now).map(c=>({...c})).pop()||null}
   if(!SAVE.best)SAVE.best={};const topPts=SAVE.best[site.id]||0;P.result.topPts=topPts;P.result.newTop=pts>topPts&&rating>0;if(P.result.newTop){SAVE.best[site.id]=pts;save()}
   if(rating>=2)throwConfetti(rating===3?90:45);
@@ -262,7 +319,8 @@ function update(dt){
   for(const p of popups)p.t+=dt;popups=popups.filter(p=>p.t<1.1);
   if(toastT>0)toastT-=dt;
   if(G.phase!=='play')return;
-  if(site?.kind==='buoy'&&target&&P.state!=='landed'){const now=targetFutureX(0),ahead=targetFutureX(.02);target.x=now;target.vx=(ahead-now)/.02}
+  if(target?.run&&target.tired==null&&P.state==='chute'&&P.y>0&&alt(P.y)<150){target.tired=target.x;target.vx=0;pop('헥헥… 표적이 지쳤어요!',W/2,ST+H*.205,'#e0506a',18);sfx(300,.35,'sine',.12,160)}
+  if(target&&(site?.kind==='buoy'||target.run)&&P.state!=='landed'){const now=targetFutureX(0),ahead=targetFutureX(.02);target.x=now;target.vx=(ahead-now)/.02}
   plane.x+=plane.vx*dt;
   if(P.state==='plane'){
     if(plane.vx>0&&plane.x>W+90)plane.x=-90;if(plane.vx<0&&plane.x<-90)plane.x=W+90;
@@ -297,7 +355,7 @@ function update(dt){
       if(currentAlt<=90&&currentAlt>12&&!P.flareCallout){P.flareCallout=true;pop('브레이크 타이밍!',W/2,H*.42-52,'#e66d91',20);sfx(620,.1,'triangle',.08,150)}
       
       const pilotBrake=gear.flare*weather.flare*P.ch.flare;
-      const tv=(FALLV-(FALLV-glideV(currentAlt))*e-78*P.flare*pilotBrake-72*P.lift*(1-P.flare))*weather.fall*gear.fall*P.ch.fall;P.vy+=(tv-P.vy)*Math.min(1,(3+6*P.chute+5*P.flare)*(P.late===2?.10:P.late?.45:1)*dt);
+      const tv=(FALLV-(FALLV-glideV(currentAlt))*e-78*P.flare*pilotBrake-72*P.lift*(1-P.flare))*weather.fall*gear.fall*P.ch.fall;P.vy+=(tv-P.vy)*Math.min(1,(3+6*P.chute+5*P.flare)*(P.late===2?.10:P.late?.45:1)*(P.boing>0?.22:1)*dt);
       P.bank+=(steer*P.ch.steer-P.bank)*Math.min(1,dt*(steer===0?4.2:9.0)*gear.control);
       P.vx+=(P.bank*620*gear.control+wind.current*1.55*e*weather.wind*site.wind*gear.wind*P.ch.wind-P.vx*1.9)*dt;P.vx=clamp(P.vx,-390,390);
     }
@@ -309,7 +367,7 @@ function update(dt){
     P.rot+=((P.state==='fall'?steer*.75:P.bank*.3+P.vx/650)-P.rot)*Math.min(1,5*dt);
     P.x+=P.vx*pace*dt;P.y+=P.vy*dt;
     if(P.x<16){P.x=16;P.vx=Math.abs(P.vx)*.4}if(P.x>W-16){P.x=W-16;P.vx=-Math.abs(P.vx)*.4}
-    for(const s of stars)if(!s.got&&Math.hypot(s.y-P.y,groundDist(s.x-P.x,s.depth-P.depth))<34*(gear.magnet||1)*(P.magnet>0?2.4:1)){s.got=true;P.stars++;sfx(880+P.stars*40,.1,'triangle',.12);burst(s.x,s.y,'#ffd84d',8);pop('+10',W/2,H*.42-48,'#ffb300',18)}
+    for(const s of stars)if(!s.got&&Math.hypot(s.y-P.y,groundDist(s.x-P.x,s.depth-P.depth))<34*(gear.magnet||1)*(P.magnet>0||P.fev>0?2.4:1)){s.got=true;P.stars++;feverAdd(MOD?.id==='stars'?5:9);sfx(880+P.stars*40,.1,'triangle',.12);burst(s.x,s.y,'#ffd84d',8);pop('+10',W/2,H*.42-48,'#ffb300',18)}
     passRings(y0);
     updateSky(dt);
     const surf=GROUND-22;
@@ -380,7 +438,7 @@ function drawChar(x,y,ch,o={}){
 }
 function drawFreefallBear(x,y,rot=0,widthRatio=.40){
   if(!bearFreefallArt.complete||!bearFreefallArt.naturalWidth){drawChar(x,y,CHARS[0],{rot,arms:'fall',back:true,face:'wow',scale:1.55});return}
-  const w=W*widthRatio,h=w*bearFreefallArt.naturalHeight/bearFreefallArt.naturalWidth;
+  const w=W*widthRatio*(G.phase==='play'&&P?.state!=='plane'?P?.big||1:1),h=w*bearFreefallArt.naturalHeight/bearFreefallArt.naturalWidth;
   ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(bearFreefallArt,-w/2,-h/2,w,h);ctx.restore();
 }
 function drawParachuteRig(x,y,rot,size=1){
@@ -571,7 +629,7 @@ function drawTarget(){
 function drawLanded(cx,r){
   if(!bearStandArt.complete||!bearStandArt.naturalWidth||!canopyArt.complete||!canopyArt.naturalWidth)return false;
   const T=P.landT,q=mapProject(P.x,GROUND-22,P.depth),asp=bearParachuteRigArt.naturalWidth/bearParachuteRigArt.naturalHeight||.93;
-  const rigW=Math.min(W*.84,H*.46*asp)*.72,wet=site.kind==='buoy'&&r.acc===0,win=r.safe&&r.acc>0,y=q.y+4;
+  const rigW=Math.min(W*.84,H*.46*asp)*.72*(P.big||1),wet=site.kind==='buoy'&&r.acc===0,win=r.safe&&r.acc>0,y=q.y+4;
   const dir=(wind?.v||1)>0?1:-1,f=easeOut(clamp(T/.95,0,1)),fall=clamp((T-.05)/.8,0,1);
   // 먼지 또는 물보라
   const ring=(n,col,R0,R1,life)=>{const k=T/life;if(k>=1)return;ctx.save();for(let i=0;i<n;i++){const a=i/n*6.283+.3*Math.sin(i*5),d=R0+(R1-R0)*easeOut(k)*(1+.25*Math.sin(i*7)),z=(5+4*Math.sin(i*3.1)**2)*(1+k*1.2);ctx.globalAlpha=(1-k)*.75;ell(cx+Math.cos(a)*d,y+Math.sin(a)*d*TILT-10*k,z,z*.8,col)}ctx.restore()};
@@ -583,7 +641,7 @@ function drawLanded(cx,r){
   ring(wet||site.kind==='buoy'?18:15,wet||site.kind==='buoy'?'#e9fbff':site.city?'#efe2c8':'#dcecae',10,rigW*.42,.75);
   // 곰
   const bw=rigW*.40,bh=bw*bearStandArt.naturalHeight/bearStandArt.naturalWidth,land=clamp(T/.20,0,1),sq=Math.sin(land*Math.PI)*(.10+.16*P.impact);
-  let hop=0,lean=0;if(win&&T>.55){const p=(T-.55)*2.6;hop=Math.abs(Math.sin(p*Math.PI/1.5))*bh*.16*Math.max(.35,1-(T-.55)*.16);lean=Math.sin(p*Math.PI/1.5)*.05}else if(!r.safe)lean=Math.sin(T*5)*.07*Math.exp(-T*.6);
+  let hop=0,lean=0;if(win&&T>.55){const p=(T-.55)*2.6;hop=Math.abs(Math.sin(p*Math.PI/1.5))*bh*.16*Math.max(.35,1-(T-.55)*.16);lean=Math.sin(p*Math.PI/1.5)*.05}else if(!r.safe||r.late===1){const N=r.safe?2:3,q0=clamp(T/(.42*N),0,1);if(q0<1){const u=q0*N,i=Math.floor(u),f=u-i;hop=4*f*(1-f)*bh*(r.safe?.42:.62)*Math.pow(.55,i);lean=r.safe?Math.sin(u*Math.PI)*.22:easeOut(q0)*Math.PI*4*dir}else lean=Math.sin(T*5)*.09*Math.exp(-(T-.42*N)*1.2)}
   if(!wet){ctx.save();ctx.globalAlpha=.32*(1-hop/bh*1.6);ell(cx,y,bw*.40*(1-hop/bh),bw*.40*TILT*.55,'#2e2118');ctx.restore()}
   ctx.save();const base=y+(wet?bh*(.30+.03*Math.sin(T*3)):bh*.05);
   if(wet){ctx.beginPath();ctx.rect(0,0,W,y+3);ctx.clip()}
@@ -690,7 +748,7 @@ function sky3(){
     if(!e.on||e.done||e.k==='lift'||(e.k==='gift'&&e.got))continue;
     const [x,y,z]=skyWorld(e),g=clamp(e.t*2.5,0,1);
     if(e.k==='bird'){const d=Math.sign(e.v);[[0,0],[-1,-.75],[-1,.8],[-2,-1.5],[-2,1.6]].forEach(([a,b],i)=>o.push({k:'bird',x:x+d*a*14,y:y+b*14,z:z+Math.sin(e.t*2.4+i)*1.6+(i%2)*2,s:6.4*g,r:d>0?0:Math.PI,flap:Math.sin(e.t*9+i*.9)*.75+.12}))}
-    else if(e.k==='balloon')o.push({k:'balloon',x,y,z:z-26+Math.sin(e.t*1.4)*1.5,s:17*g,r:e.t*.12+e.ph,t:[[1,.47,.38],[.30,.68,.90],[1,.74,.25]][e.col]});
+    else if(e.k==='balloon')o.push({k:'balloon',x,y,z:z-50+Math.sin(e.t*1.4)*1.5-(e.sq||0)*9,s:17*g*(1+Math.sin((e.sq||0)*9)*.10*(e.sq||0)),r:e.t*.12+e.ph,t:[[1,.47,.38],[.30,.68,.90],[1,.74,.25]][e.col]});
     else o.push({k:'gift',x,y,z:z-18+Math.sin(e.t*2.2)*1.5,s:10*g,r:Math.sin(e.t*.9)*.6});
   }
   // 멀리 떠다니는 풍경용 열기구와 갈매기
@@ -741,29 +799,29 @@ const EVENTS={
 const ALTPX=(GROUND-22-START_Y)/MAXALT;
 let sky=[];
 function setupSky(){
-  sky=(EVENTS[site.id]||[]).filter(e=>e[0]!=='gust').map(([k,a])=>({k,a:a*Math.min(1,site.dropAlt/1100),y:0,on:false,done:false,t:0}));
+  sky=(MOD?.events||EVENTS[site.id]||[]).filter(e=>e[0]!=='gust').map(([k,a])=>({k,a:a*Math.min(1,site.dropAlt/1100),y:0,on:false,done:false,t:0}));
   for(const e of sky)e.y=GROUND-22-e.a*ALTPX;
-  for(const [k,a] of EVENTS[site.id]||[])if(k==='gust')wind.gusts.push({alt:a,dir:Math.random()<.5?-1:1,power:58,width:80,charge:0,mastered:false});
+  for(const [k,a] of MOD?.events||EVENTS[site.id]||[])if(k==='gust')wind.gusts.push({alt:a,dir:Math.random()<.5?-1:1,power:58,width:80,charge:0,mastered:false});
   P.shield=gear.shield||0;P.stun=0;P.adv=0;P.hits=0;P.dodge=0;P.magnet=0;P.lift=0;
 }
 const SKY_LEAD={bird:175,balloon:235,lift:210,gift:235};
 function spawnSky(e){
   const eta=glideTime(alt(P.y),e.a),side=Math.random()<.5?-1:1;e.on=true;e.side=side;e.ph=rnd(0,6);
   if(e.k==='bird'){e.v=side*rnd(38,48);e.tx=clamp(P.x+(target.x-P.x)*.6,50,W-50);e.x=e.tx-e.v*eta;e.depth=P.depth;e.r=27;chirp()}
-  else if(e.k==='balloon'){e.x=clamp(P.x+(target.x-P.x)*.75+rnd(-14,14),46,W-46);e.v=side*rnd(3,7);e.depth=P.depth+(target.depth-P.depth)*.6;e.r=36;e.col=Math.floor(rnd(0,3))}
+  else if(e.k==='balloon'){e.x=clamp(P.x+(target.x-P.x)*.6+rnd(-34,34),46,W-46);e.v=side*rnd(3,7);e.depth=P.depth+(target.depth-P.depth)*.6;e.r=36;e.col=Math.floor(rnd(0,3))}
   else if(e.k==='lift'){e.x=clamp(target.x+side*rnd(30,52),50,W-50);e.v=0;e.depth=target.depth*.6;e.r=34}
   else{e.x=clamp(target.x+side*rnd(48,78),44,W-44);e.v=0;e.depth=target.depth*.5;e.r=30}
   if(!SAVE.met)SAVE.met={};
   if(!SAVE.met[e.k]){SAVE.met[e.k]=1;save();coach={k:e.k,t:3.4}}
 }
 let coach=null;
-const COACH={bird:'새 떼가 와요! 길을 비켜 주세요',balloon:'열기구예요! 옆으로 돌아가요',lift:'따뜻한 바람 기둥에 들어가면 떠올라요',gift:'선물 풍선이에요! 다가가서 잡아요'};
+const COACH={bird:'새 떼가 와요! 길을 비켜 주세요',balloon:'열기구 위에 내려서 통통 튀어요!',lift:'따뜻한 바람 기둥에 들어가면 떠올라요',gift:'선물 풍선이에요! 다가가서 잡아요'};
 function chirp(){sfx(1500,.07,'sine',.07,500);setTimeout(()=>sfx(1750,.08,'sine',.07,-300),110)}
-function adventure(n,label,col){const v=n*(gear.bonus||1);P.adv+=v;pop(`${label} +${v}`,W/2,P.state==='chute'?H*.42-60:ST+H*.205,col,P.state==='chute'?20:24)}
+function adventure(n,label,col){const v=Math.round(n*(gear.bonus||1)*(P.fev>0?2:1));P.adv+=v;feverAdd(8+n*.55);pop(`${label} +${v}`,W/2,ST+H*.165,col,24)}
 function updateSky(dt){
   if(coach&&(coach.t-=dt)<=0)coach=null;
-  P.stun=Math.max(0,P.stun-dt);P.magnet=Math.max(0,P.magnet-dt);P.lift=Math.max(0,P.lift-dt*2.2);
-  const mag=(gear.magnet||1)*(P.magnet>0?2.4:1);
+  P.boing=Math.max(0,P.boing-dt);P.stun=Math.max(0,P.stun-dt);P.magnet=Math.max(0,P.magnet-dt);P.lift=Math.max(0,P.lift-dt*2.2);
+  updateFever(dt);const mag=(gear.magnet||1)*(P.magnet>0||P.fev>0?2.4:1);
   for(const e of sky){
     if(e.done)continue;
     if(!e.on){if(P.state==='chute'&&P.y>e.y-SKY_LEAD[e.k]*ALTPX&&P.y<e.y-60)spawnSky(e);else if(P.y>=e.y-60)e.done=true;continue}
@@ -777,6 +835,10 @@ function updateSky(dt){
     }else if(e.k==='lift'){
       if(Math.abs(dy)<150&&d<e.r){P.lift=1;if(!e.got){e.got=true;adventure(15,'상승기류!','#ef8b2c');sfx(380,.5,'sine',.12,420)}}
     }else{
+      if(e.k==='balloon'){
+        e.cool=Math.max(0,(e.cool||0)-dt);e.sq=Math.max(0,(e.sq||0)-dt*2.6);
+        if(!e.cool&&dy>-20&&dy<74&&d<e.r&&P.vy>0)bounceOn(e);continue;
+      }
       const hot=Math.abs(dy)<(e.k==='bird'?62:88);
       if(hot)e.near=Math.min(e.near??99,d);
       if(hot&&d<e.r&&!e.hit){e.hit=true;bump(e)}
@@ -784,7 +846,16 @@ function updateSky(dt){
     }
   }
 }
+// 열기구는 위에서 밟으면 트램펄린. 세 번 튀면 펑!
+function bounceOn(e){
+  e.n=(e.n||0)+1;e.cool=.35;e.sq=1;P.vy=-430;P.boing=.62;P.flare=0;P.swv+=(Math.random()<.5?-1:1)*1.6;FX.freeze=.05;FX.jv=520;FX.punch=.08;FX.shake=.3;
+  sfx(190,.34,'sine',.26,520);sfx(380,.26,'triangle',.12,700);buzz([14,20,26]);P.boings=(P.boings||0)+1;
+  adventure(10+10*e.n,['통통!','또 통통!','펑!!'][e.n-1],['#ff8a3c','#e2604b','#e0408a'][e.n-1]);
+  for(let i=0;i<8;i++)drops.push({x:rnd(-30,30),y:rnd(20,40),vx:rnd(-150,150),vy:rnd(-60,40),t:0,f:'puff',r:0});
+  if(e.n>=3){e.done=true;throwConfetti(36);noise(.35,900,200,.5,.5);FX.shake=.9;FX.flash=.4;for(let i=0;i<16;i++)drops.push({x:rnd(-20,20),y:rnd(10,40),vx:rnd(-220,220),vy:rnd(-220,60),t:0,f:'conf',c:RB7[i%6],r:rnd(0,6)})}
+}
 function bump(e){
+  if(P.fev>0){adventure(20,'비켜비켜!','#ff4f7a');FX.shake=.5;FX.punch=-.05;noise(.25,900,400,.3);chirp();buzz(24);for(let i=0;i<18;i++)drops.push({x:rnd(-40,40),y:rnd(-30,30),vx:rnd(-240,240),vy:rnd(-240,40),t:0,f:'feather',r:rnd(0,6)});e.blown=1;e.v*=6;return}
   if(P.shield>0){P.shield--;P.pop=1;pop('방울이 막아 줬어요!',W/2,H*.42-60,'#3f9fe0',20);sfx(900,.16,'sine',.16,-500);buzz(20);return}
   const k=gear.knock||1,dir=e.k==='bird'?e.side:Math.sign(P.x-e.x)||1;
   FX.freeze=.05;FX.shake=.7;P.swv+=dir*2.4;noise(.25,700,300,.3);
@@ -1069,7 +1140,7 @@ function drawCard(){
   txt(`${pts}점`,W/2,y+122,24,INK,'center',false);
   const rows=[`중심에서 ${r.missCM}cm`];if(r.newTop)rows.push('최고 점수!');else if(r.topPts)rows.push(`최고 ${r.topPts}점`);
   txt(rows.join('  ·  '),W/2,y+149,13,r.newTop?'#d98412':'#9b7f68','center',false);
-  const b=[];if(r.softPts)b.push('부드러운 착지 +20');if(r.starPts)b.push(`별 +${r.starPts}`);if(r.windPts)b.push(`모험 +${r.windPts}`);if(r.multiplier>1&&win)b.push(`늦게 펼치기 ×${r.multiplier}`);
+  const b=[];if(r.mod)b.push(`${r.mod.name} ×${r.mod.mult}`);if(r.streak>1)b.push(`${r.streak}연속`);if(r.softPts)b.push('부드러운 착지 +20');if(r.starPts)b.push(`별 +${r.starPts}`);if(r.windPts)b.push(`모험 +${r.windPts}`);if(r.multiplier>1&&win)b.push(`늦게 펼치기 ×${r.multiplier}`);
   const tip=r.late===1?'빨간 구간 바로 위에서 펼치면 점수가 두 배예요':win?b.slice(0,3).join('   '):!r.safe?'낙하산을 조금 더 일찍 펼쳐 보세요':'바람 반대쪽으로 미리 움직여 보세요';
   if(tip){let z=12;while(z>9&&textW(tip,z)>cw-50)z-=.5;rr(x+14,y+168,cw-28,26,13);ctx.fillStyle='#f6ead6';ctx.fill();txt(tip,W/2,y+182,z,'#8a6a50','center',false)}
   ctx.restore();
@@ -1182,7 +1253,7 @@ function draw(){
   if(P.state==='plane'){
     drawPlane(W*.50,cy-10,Math.sign(plane.vx)||1,.42);drawFreefallBear(W*.53,cy+5,0,.19);
   }else{
-    drawRush(cx,cy);drawLeavingPlane(cx,cy);if(P.state==='chute')drawReticle(cx,cy);
+    drawRush(cx,cy);drawLeavingPlane(cx,cy);if(P.state!=='landed')drawFeverTrail(cx,cy);if(P.state==='chute')drawReticle(cx,cy);
     if(P.state==='landed'){
       const r=P.result;
       if(drawLanded(cx,r)){}else
@@ -1207,7 +1278,7 @@ function draw(){
   if(P.state!=='landed'){const by=P.state==='chute'?cy-flightRigH*.237*mapView+flightRigH*.02:cy;drawBubble(cx,by);drawSky(true);drawDrops(cx,by)}
   if(P.state!=='landed')for(const p of parts){const q=mapView>0?mapProject(p.x,p.y):{x:p.x,y:p.y-camY,scale:1};ctx.globalAlpha=Math.min(1,p.life*2);const ps=p.s*Math.min(2.2,q.scale);ell(q.x,q.y,ps,ps,p.c)}ctx.globalAlpha=1;
   for(const p of popups){ctx.globalAlpha=1-p.t/1.1;txt(p.text,p.x,p.y-p.t*40,p.size,p.col)}ctx.globalAlpha=1;
-  ctx.restore();drawWeatherFX();drawSkyWarning();drawTargetArrow();drawHUD();drawButton();if(site.city)txt(CITY_BG[site.city].credit,W/2,H-SB-9,8.5,'#5b5149');drawFlash();if(P.state==='landed'){drawMeasure();drawConfetti();drawCard();drawUnlock()}drawSlam();
+  ctx.restore();drawWeatherFX();drawSkyWarning();drawTargetArrow();drawHUD();drawButton();if(site.city)txt(CITY_BG[site.city].credit,W/2,H-SB-9,8.5,'#5b5149');drawFeverFrame();drawSkyCard();drawFlash();if(P.state==='landed'){drawMeasure();drawConfetti();drawCard();drawUnlock()}drawSlam();
   if(G.paused)drawPause();
 }
 // ---------- 입력 ----------
