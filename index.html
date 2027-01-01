@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v72-village">
+<meta name="game-build" content="v73-seaside">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -18,9 +18,9 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 </head>
 <body>
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
-<script src="world3d.js?v=72"></script>
+<script src="world3d.js?v=73"></script>
 <script src="hero3d.js?v=67"></script>
-<script src="sound.js?v=72"></script>
+<script src="sound.js?v=73"></script>
 <script>
 const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
@@ -31,6 +31,7 @@ const islandBG=new Image();islandBG.src='assets/background/island-map.webp';
 const CITY_OVER=[-.5,1.5,-.32,1.17];
 const CITY_BG={
   sunset:{src:'assets/background/city-sunset.webp?v=71',credit:'지도 © OpenStreetMap contributors'},
+  seaside:{src:'assets/world/seaside.webp?v=73',credit:''},
   village:{src:'assets/world/village.webp?v=72',credit:''},
   laketown:{src:'assets/background/city-laketown.webp?v=71',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
 };
@@ -47,7 +48,7 @@ function loadClose(id){const c=CLOSE[id];if(!c)return null;if(!closeImg[id]){con
 // 이름표: [이름, u, v(꼭대기 위치)]
 const LANDMARKS={
   sunset:[],
-  laketown:[],village:[],
+  laketown:[],village:[],seaside:[],
   island:[['풍차',.66,.285],['등대',.865,.195],['꽃마을 교회',.225,.385]]
 };
 let W,H,DPR,ST=0,SB=0;
@@ -118,7 +119,7 @@ function audioInit(){
 const musicOff=()=>SAVE.muteM??!!SAVE.mute;
 const say=(k,force)=>{if(!SAVE.mute)Sound.voice(P?.ch?.kind||'bear',k,force)};
 // 단계마다 땅에서 들리는 소리
-const isleAmb={sea:.55,birds:.8,gulls:.45},AMB={18:{crowd:.5,birds:.8},19:{birds:.9},20:{water:.8,birds:.8},21:{birds:.7,crowd:.2},22:{birds:.6,water:.4},7:{crowd:1,birds:.4},8:{water:.9,crowd:.35,birds:.4},9:{crowd:.8,water:.4,birds:.3},10:{water:.7,cricket:.9,crowd:.2},11:{water:1,crowd:.3,birds:.4},12:{sea:1,gulls:1},13:{crowd:.55,birds:.5},14:{water:1,cricket:.6},15:{crowd:.45,birds:.6},16:{water:.6,crowd:.5,birds:.4},17:{crowd:.5,birds:.5}};
+const isleAmb={sea:.55,birds:.8,gulls:.45},AMB={23:{crowd:.6,birds:.6},24:{sea:1,crowd:.5,gulls:.5},25:{water:.9,gulls:1},26:{birds:.8,sea:.5},27:{sea:.8,gulls:.8},18:{crowd:.5,birds:.8},19:{birds:.9},20:{water:.8,birds:.8},21:{birds:.7,crowd:.2},22:{birds:.6,water:.4},7:{crowd:1,birds:.4},8:{water:.9,crowd:.35,birds:.4},9:{crowd:.8,water:.4,birds:.3},10:{water:.7,cricket:.9,crowd:.2},11:{water:1,crowd:.3,birds:.4},12:{sea:1,gulls:1},13:{crowd:.55,birds:.5},14:{water:1,cricket:.6},15:{crowd:.45,birds:.6},16:{water:.6,crowd:.5,birds:.4},17:{crowd:.5,birds:.5}};
 function soundTick(){
   if(!AC)return;const play=G.phase==='play'&&P,st=play?P.state:'',a={};
   let base={crowd:.22,birds:.8},k=1;if(play){base=AMB[site.id]||isleAmb;k=st==='landed'?.9:st==='plane'?0:Math.pow(1-smooth(20,520,alt(P.y)),1.4)*.9}for(const q in base)a[q]=base[q]*k;
@@ -773,30 +774,36 @@ if(World3D.ok){const at=(x,y)=>({mapU:.5+x/MAP_W,mapV:.5-y/MAP_L});STAGE_PLAN.pu
   {id:19,name:'양 떼 목장',icon:'🐑',city:'village',kind:'ground',x:.44,depth:-70,...at(-176,168),targetW:30,wind:1.05,dropAlt:1150,flareMin:28,flareMax:64,gusts:true,weather:'wind',focus:'돌담 안 · 양들 사이 빈자리에 내려요'},
   {id:20,name:'물레방아 연못',icon:'🦢',city:'village',kind:'buoy',x:.50,depth:80,...at(-104,-214),targetW:27,moveAmp:.045,moveRate:.9,wind:1.0,dropAlt:1100,flareMin:30,flareMax:62,focus:'백조가 노는 연못 위 부표를 노려요'},
   {id:21,name:'옛 성 꼭대기',icon:'🏰',city:'village',hard:true,kind:'ground',pad:'pad',x:.50,depth:-60,...at(146,398),targetW:19,wind:1.1,dropAlt:1150,flareMin:30,flareMax:62,focus:'무너진 성 한가운데 · 둥근 탑 위에 내려요'},
-  {id:22,name:'달리는 증기기관차',icon:'🚂',city:'village',hard:true,kind:'ground',x:.50,depth:50,...at(40,-330),targetW:20,wind:1.0,dropAlt:1200,flareMin:30,flareMax:62,miss:'기차를 놓쳤어요',tz:20.8,focus:'높은 돌다리 위를 달리는 기차 지붕에 내려요'})}
+  {id:22,name:'달리는 증기기관차',icon:'🚂',city:'village',hard:true,kind:'ground',x:.50,depth:50,...at(40,-330),targetW:20,wind:1.0,dropAlt:1200,flareMin:30,flareMax:62,miss:'기차를 놓쳤어요',tz:20.8,focus:'높은 돌다리 위를 달리는 기차 지붕에 내려요'},
+  {id:23,name:'기와 마을 마당',icon:'🏮',city:'seaside',kind:'ground',x:.48,depth:60,...at(-100,-160),targetW:30,wind:.85,dropAlt:1200,flareMin:26,flareMax:66,focus:'기와집에 둘러싸인 넓은 마당에 내려요'},
+  {id:24,name:'파라솔 해변',icon:'🏖️',city:'seaside',kind:'ground',x:.42,depth:-70,...at(-330,42),targetW:29,wind:1.1,dropAlt:1150,flareMin:28,flareMax:64,gusts:true,weather:'wind',focus:'바닷바람 부는 모래사장 · 파라솔 사이에 내려요'},
+  {id:25,name:'고깃배 항구',icon:'🦑',city:'seaside',kind:'buoy',x:.50,depth:80,...at(-20,92),targetW:26,moveAmp:.07,moveRate:.9,wind:1.05,dropAlt:1150,flareMin:30,flareMax:62,focus:'두 등대 사이 항구에서 흔들리는 부표를 노려요'},
+  {id:26,name:'언덕 위 정자',icon:'⛰️',city:'seaside',hard:true,kind:'ground',pad:'pad',x:.52,depth:-50,...at(265,165),targetW:19,wind:1.15,dropAlt:1150,flareMin:30,flareMax:62,focus:'솔숲 언덕 꼭대기 · 정자 지붕 위에 내려요'},
+  {id:27,name:'바다 위 케이블카',icon:'🚡',city:'seaside',hard:true,kind:'buoy',x:.50,depth:50,...at(25,381),targetW:20,wind:1.1,dropAlt:1200,flareMin:30,flareMax:62,miss:'케이블카를 놓쳤어요',tz:65.8,focus:'섬으로 가는 케이블카 지붕에 내려요'})}
 // ---------- 세계 여행: 한 곳에 다섯 판, 마지막은 가장 아찔한 곳 ----------
 const REGIONS=[
   {key:'pt',name:'포르투갈의 어느 섬마을',short:'바람의 섬',lat:38.5,lon:-27,need:0,ids:[1,3,4,6,12],col:'#6dbb52'},
   {key:'it',name:'이탈리아의 어느 오래된 도시',short:'노을 도시',city:'sunset',lat:40.5,lon:15.5,need:4,ids:[7,8,11,15,13],col:'#e8895a'},
   {key:'uk',name:'영국의 어느 시골 마을',short:'돌담 마을',city:'village',lat:55,lon:-4,need:8,ids:[18,19,20,21,22],col:'#8fbf5a'},
-  {key:'ch',name:'스위스의 어느 호수 도시',short:'호수 도시',city:'laketown',lat:49.5,lon:5,need:12,ids:[9,10,16,17,14],col:'#4aa7dc'}
+  {key:'ch',name:'스위스의 어느 호수 도시',short:'호수 도시',city:'laketown',lat:49.5,lon:5,need:12,ids:[9,10,16,17,14],col:'#4aa7dc'},
+  {key:'kr',name:'한국의 어느 바닷가 마을',short:'기와 포구',city:'seaside',lat:36,lon:128,need:16,ids:[23,24,25,26,27],col:'#3f9fc4'}
 ];
 // 아직 길을 닦는 중인 곳
-const SOON=[{name:'한국의 어느 바닷가 마을',lat:36,lon:128},{name:'이집트의 어느 사막 마을',lat:25,lon:31},{name:'미국의 어느 붉은 협곡',lat:37,lon:-111},{name:'페루의 어느 산꼭대기 마을',lat:-12,lon:-74},{name:'호주의 어느 산호 바닷가',lat:-19,lon:145}].map((v,i)=>({...v,soon:true,key:'s'+i}));
+const SOON=[{name:'이집트의 어느 사막 마을',lat:25,lon:31},{name:'미국의 어느 붉은 협곡',lat:37,lon:-111},{name:'페루의 어느 산꼭대기 마을',lat:-12,lon:-74},{name:'호주의 어느 산호 바닷가',lat:-19,lon:145}].map((v,i)=>({...v,soon:true,key:'s'+i}));
 {const by=Object.fromEntries(STAGE_PLAN.map(v=>[v.id,v]));STAGE_PLAN.length=0;for(const R of REGIONS){R.from=STAGE_PLAN.length+1;for(const i of R.ids)if(by[i]){by[i].region=R;STAGE_PLAN.push(by[i])}R.to=STAGE_PLAN.length}for(let i=REGIONS.length;i--;)if(REGIONS[i].to<REGIONS[i].from)REGIONS.splice(i,1)}
 const DESTS=[...REGIONS,...SOON];
 World3D.scale=Math.min(window.devicePixelRatio||1,1.75);
-const CLOSE3={18:['vgreen',-27,185,193.96,359.97],19:['vsheep',-273,403,193.96,359.97],20:['vmill',-201,21,193.96,359.97],21:['vcastle',49,633,193.96,359.97],22:['vtrain',-57,-95,193.96,359.97],7:['square',-85,144,193.96,359.97],8:['river',-121,-104,193.96,359.97],9:['plaza',95,-82,193.96,359.97],10:['lake',-97,-143,193.96,359.97],1:['isle5',-49,20.7,194,330],2:['isle6',-106.6,-74,194,330],3:['isle7',-154.6,26.6,194,330],4:['isle8',-39.4,168.6,194,330],5:['isle9',32.6,44.4,194,330],6:['isle10',-29.8,-85.8,194,330]};
+const CLOSE3={23:['kyard',-197,75,193.96,359.97],24:['kbeach',-427,277,193.96,359.97],25:['kport',-117,327,193.96,359.97],26:['kpav',168,400,193.96,359.97],27:['kcable',-72,616,193.96,359.97],18:['vgreen',-27,185,193.96,359.97],19:['vsheep',-273,403,193.96,359.97],20:['vmill',-201,21,193.96,359.97],21:['vcastle',49,633,193.96,359.97],22:['vtrain',-57,-95,193.96,359.97],7:['square',-85,144,193.96,359.97],8:['river',-121,-104,193.96,359.97],9:['plaza',95,-82,193.96,359.97],10:['lake',-97,-143,193.96,359.97],1:['isle5',-49,20.7,194,330],2:['isle6',-106.6,-74,194,330],3:['isle7',-154.6,26.6,194,330],4:['isle8',-39.4,168.6,194,330],5:['isle9',32.6,44.4,194,330],6:['isle10',-29.8,-85.8,194,330]};
 // 단계별 시간대: tint=전체 색조, fog=하늘색, night=창문 불빛
-const MOOD={20:{tint:[1.04,1,.94],fog:[.94,.93,.87],night:0},21:{tint:[1.07,.96,.86],fog:[1,.89,.80],night:.15},22:{tint:[1.06,.98,.88],fog:[.99,.92,.82],night:0},17:{tint:[1.08,.93,.82],fog:[1,.85,.74],night:.25},11:{tint:[1.05,.97,.88],fog:[.98,.90,.80],night:0},13:{tint:[1.10,.92,.78],fog:[1,.82,.68],night:.35},14:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},15:{tint:[1.05,.96,.95],fog:[1,.88,.86],night:0},8:{tint:[1.09,.93,.80],fog:[1,.835,.70],night:.35},10:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},3:{tint:[1.09,.95,.80],fog:[1,.87,.74],night:0},6:{tint:[.86,.90,1],fog:[.74,.80,.88],night:0},5:{tint:[1.02,1,.97],fog:[.95,.95,.94],night:0}};
+const MOOD={25:{tint:[1.04,1,.95],fog:[.95,.93,.88],night:0},26:{tint:[1.07,.97,.87],fog:[1,.89,.80],night:.1},27:{tint:[1.09,.93,.84],fog:[1,.84,.78],night:.3},20:{tint:[1.04,1,.94],fog:[.94,.93,.87],night:0},21:{tint:[1.07,.96,.86],fog:[1,.89,.80],night:.15},22:{tint:[1.06,.98,.88],fog:[.99,.92,.82],night:0},17:{tint:[1.08,.93,.82],fog:[1,.85,.74],night:.25},11:{tint:[1.05,.97,.88],fog:[.98,.90,.80],night:0},13:{tint:[1.10,.92,.78],fog:[1,.82,.68],night:.35},14:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},15:{tint:[1.05,.96,.95],fog:[1,.88,.86],night:0},8:{tint:[1.09,.93,.80],fog:[1,.835,.70],night:.35},10:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},3:{tint:[1.09,.95,.80],fog:[1,.87,.74],night:0},6:{tint:[.86,.90,1],fog:[.74,.80,.88],night:0},5:{tint:[1.02,1,.97],fog:[.95,.95,.94],night:0}};
 const LAND3={
   sunset:[],
-  laketown:[],village:[],
+  laketown:[],village:[],seaside:[],
   island:[['풍차',73,157,72],['등대',174,268,64],['꽃마을 교회',-127,48,78]]
 };
 function world(st){
   const key=st.city||'isle',c=CLOSE3[st.id];
-  return {key,mesh:`${A3}city-${key}.bin?v=71`,base:`${A3}${key}.webp?v=71`,mirror:true,close:c?[`${A3}${c[0]}.webp?v=71`,...c.slice(1)]:null,clockY:key==='village'?[108.6]:key==='sunset'?[-146]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.86,.94,.98]:[.84,.92,.975],fogR:key==='isle'?[900,5200]:[700,4200],sea:key==='village'?[.16,.44,.50]:key==='sunset'?[.25,.42,.35]:key==='laketown'?[.07,.36,.44]:[.03,.38,.50],hills:key==='sunset'||key==='village'?1:key==='laketown'?2:0,...(MOOD[st.id]||{})};
+  return {key,mesh:`${A3}city-${key}.bin?v=71`,base:`${A3}${key}.webp?v=71`,mirror:true,close:c?[`${A3}${c[0]}.webp?v=71`,...c.slice(1)]:null,clockY:key==='village'?[108.6]:key==='sunset'?[-146]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.86,.94,.98]:[.84,.92,.975],fogR:key==='isle'?[900,5200]:[700,4200],sea:key==='seaside'?[.03,.34,.50]:key==='village'?[.16,.44,.50]:key==='sunset'?[.25,.42,.35]:key==='laketown'?[.07,.36,.44]:[.03,.38,.50],hills:key==='seaside'?2:key==='sunset'||key==='village'?1:key==='laketown'?2:0,...(MOOD[st.id]||{})};
 }
 let W3D=null; // 지금 단계가 3D로 그려지면 그 세계
 // 내린 자리가 정말 물인지 바닥 그림의 색으로 확인한다. 아직 모르면 null.
@@ -913,6 +920,11 @@ function wearChute(id){SAVE.chute=id;SAVE.seen=Math.max(SAVE.seen||0,totalStars(
 // ---------- 하늘의 변수와 선물 ----------
 // 단계별 등장 순서: [종류, 고도m]. 앞 단계는 하나씩 배우고 뒤로 갈수록 섞인다.
 const EVENTS={
+  23:[['dove',620],['gift',430],['balloon',270]],
+  24:[['lift',620],['bird',440],['gift',300]],
+  25:[['bird',600],['gift',420],['bird',250]],
+  26:[['dove',620],['gift',460],['bird',300]],
+  27:[['bird',640],['gift',480],['bird',330]],
   18:[['balloon',620],['gift',420],['dove',260]],
   19:[['bird',600],['gift',430],['lift',300]],
   20:[['bird',560],['gift',390],['balloon',240]],
@@ -1034,6 +1046,7 @@ const SHIPS={
 SHIPS[14]={...SHIPS[9],dx:0,dy:0,dir:[.62,-.785],amp:52,rate:.36,mult:1,only:true};
 SHIPS[16]={k:'tram',name:'전차',dx:0,dy:0,dir:[.972,.235],amp:44,rate:.33,s:1,len:21.5,wid:4.9,ox:0,r:8,deck:10.9,mult:1,only:true,horn:true,toot:'땡땡! 전차가 방향을 바꿔요',bell:true,fix:true};
 SHIPS[22]={k:'train',name:'기차',dx:0,dy:0,dir:[.9986,.0538],amp:60,rate:.27,s:1,len:24,wid:4.6,ox:0,r:8,deck:20.8,mult:1,only:true,horn:true,toot:'뿌우~ 기차가 되돌아가요',whistle:true,fix:true};
+SHIPS[27]={k:'gondola',name:'케이블카',dx:0,dy:0,dir:[.827,-.562],amp:58,rate:.27,s:1,len:8.2,wid:4.0,ox:0,r:8,deck:65.8,mult:1,only:true,horn:true,toot:'딩동~ 케이블카가 되돌아가요',bell:true,fix:true};
 let ship=null;
 function setupShip(){ship=null;const d=W3D&&SHIPS[site.id];if(!d)return;ship={...d,ph:rnd(0,6.28),t:0};moveShip(0)}
 function moveShip(dt){
@@ -1417,7 +1430,7 @@ function drawTitle(){
 }
 // ---------- 지구본: 돌려서 여행지를 고른다 ----------
 const DEG=Math.PI/180,GB={i:null,lon:-27*DEG,lat:22*DEG,vx:0,vy:0,drag:false,moved:0,z:1,dive:null,free:0};
-const cardArt={};function postcard(k){if(!cardArt[k]){const im=cardArt[k]=new Image();im.src=`assets/world/card-${k}.webp?v=72`}return cardArt[k]}
+const cardArt={};function postcard(k){if(!cardArt[k]){const im=cardArt[k]=new Image();im.src=`assets/world/card-${k}.webp?v=73`}return cardArt[k]}
 function pickDest(i,quiet){GB.i=(i+DESTS.length)%DESTS.length;GB.free=0;GB.vx=GB.vy=0;if(!quiet)noise(.35,500,1100,.10,.7)}
 function globePoint(d){const a=d.lat*DEG,b=d.lon*DEG-GB.lon,x=Math.cos(a)*Math.sin(b),y=Math.sin(a),z=Math.cos(a)*Math.cos(b),s=Math.sin(GB.lat),c=Math.cos(GB.lat);return{x:GB.cx+x*GB.r,y:GB.cy-(y*c-z*s)*GB.r,z:y*s+z*c}}
 function launch(n){if(GB.dive)return;sfx(300,.6,'sine',.14,900);noise(.9,300,1800,.22);buzz(20);GB.dive={t:0,n}}

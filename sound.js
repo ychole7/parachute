@@ -11,6 +11,7 @@ const Sound=(()=>{
   const hiss=(t,d,to)=>{const s=C.createBufferSource();s.buffer=N;s.connect(to);s.start(t,Math.random()*.8,d);return s};
   const I={
     flute(t,m,d,v,to){const f=hz(m),e=t+Math.max(.16,d*.96),g=C.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*.52,t+.05);g.gain.setValueAtTime(v*.46,Math.max(t+.06,e-.06));g.gain.linearRampToValueAtTime(.0001,e+.07);g.connect(to);osc('sine',f,t,e+.1,g);const h=C.createGain();h.gain.value=.16;h.connect(g);osc('triangle',f*2,t,e+.1,h,4)},
+    gaya(t,m,d,v,to){const f=hz(m),g=env(t,.002,v*.95,.62,to),l=filt('lowpass',f*4,1.5,g);l.frequency.setValueAtTime(Math.min(8000,f*8),t);l.frequency.exponentialRampToValueAtTime(f*1.8,t+.3);for(const [ty,k] of[['triangle',1],['sawtooth',1.002]]){const o=osc(ty,f*k,t,t+.7,l);o.frequency.setValueAtTime(f*k*.965,t);o.frequency.linearRampToValueAtTime(f*k,t+.05);o.frequency.setValueAtTime(f*k,t+.16);o.frequency.linearRampToValueAtTime(f*k*1.012,t+.22);o.frequency.linearRampToValueAtTime(f*k*.992,t+.30);o.frequency.linearRampToValueAtTime(f*k,t+.38)}},
     marimba(t,m,d,v,to){const f=hz(m),g=env(t,.003,v,.42,to);osc('sine',f,t,t+.5,g);const h=env(t,.002,v*.35,.09,to);osc('sine',f*3.93,t,t+.14,h)},
     musicbox(t,m,d,v,to){const f=hz(m+12),g=env(t,.002,v*.62,1.1,to);osc('sine',f,t,t+1.2,g);const h=env(t,.002,v*.20,.4,to);osc('sine',f*2.76,t,t+.5,h)},
     pluck(t,m,d,v,to){const f=hz(m),g=env(t,.003,v,.34,to),l=filt('lowpass',f*5,1,g);l.frequency.setValueAtTime(Math.min(9000,f*7),t);l.frequency.exponentialRampToValueAtTime(f*1.6,t+.22);osc('sawtooth',f,t,t+.4,l,-5);osc('triangle',f,t,t+.4,l,6)},
@@ -41,7 +42,7 @@ const Sound=(()=>{
   };
   let mood='',place='sunset',night=false,step=0,next=0,count=0,quietTo=0;
   function play(t,mo,st,sec){ // 16분음표 하나
-    const Q=MOOD[mo],bar=(st>>4),s=st&15,ch=K[Q.ch[bar%Q.ch.length]],k=Q.key||0,V=Q.v,inst=night?'musicbox':place==='laketown'?'accordion':place==='village'?'flute':place==='isle'?'marimba':'mandolin',B=LP,sw=(mo==='title'||mo==='land')&&s%4===2?sec*.16:0;t+=sw;
+    const Q=MOOD[mo],bar=(st>>4),s=st&15,ch=K[Q.ch[bar%Q.ch.length]],k=Q.key||0,V=Q.v,inst=night?'musicbox':place==='laketown'?'accordion':place==='village'?'flute':place==='seaside'?'gaya':place==='isle'?'marimba':'mandolin',B=LP,sw=(mo==='title'||mo==='land')&&s%4===2?sec*.16:0;t+=sw;
     for(const [p,m,d] of Q.mel[bar%Q.mel.length])if(p===s){const dur=d*sec;
       if(mo==='fall'){I.lead(t,m+k-12,dur,.115*V,B);if(!night)I.pluck(t,m+k,dur,.07*V,B)}
       else if(mo==='fever'){I.lead(t,m+k,dur,.10*V,B);I.marimba(t,m+k+12,dur,.10*V,B)}
