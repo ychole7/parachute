@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v64-bear3d">
+<meta name="game-build" content="v65-city-events">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -18,8 +18,8 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 </head>
 <body>
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
-<script src="world3d.js?v=64"></script>
-<script src="hero3d.js?v=64"></script>
+<script src="world3d.js?v=65"></script>
+<script src="hero3d.js?v=65"></script>
 <script>
 const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
@@ -151,7 +151,7 @@ function newJump(){
   P={x:plane.x,y:startY,startY,depth:0,vz:0,vx:0,vy:0,air:0,flip:0,tricks:0,combo:0,swing:0,swv:0,beep:0,daring:false,late:0,fever:0,fev:0,big:1,boing:0,t0:t,ch,state:'plane',chute:0,openAlt:null,stars:0,rot:0,bank:0,spin:0,flare:0,flareGood:false,flareAt:null,flareCallout:false,flareUsed:false,flareHold:0,gustPts:0,landT:0,result:null};
   resetFX();pickMod();makeRoute(target.x);
   clouds=[];for(let i=0;i<16;i++)clouds.push({x:Math.random()*W,y:rnd(260,GROUND-600),s:rnd(.6,1.4)});
-  setupSky();
+  setupSky();fireworks=[];fwFlash=0;showT=.9;P.on=null;setupShip();
   camY=0;G.phase='play';
 }
 function targetFutureX(seconds=0){
@@ -269,14 +269,17 @@ function openChute(){
 function land(){
   P.touchSpeed=P.vy;
   const s=P.state==='chute'&&P.late!==2&&(P.vy<190||P.late===1);
-  const d=groundDist(P.x-target.x,P.depth-target.depth);
+  const on=P.on,d=on?on.d*ship.s/MAP_W*W:groundDist(P.x-target.x,P.depth-target.depth);
   const soft=s&&P.flareGood&&P.vy<120;
   let acc=0,label;
+  // 오페라 광장에서 호수 쪽으로 빠지면 풍덩
+  if(W3D&&site.id===9&&!on){const w=toWorld(P.x,P.y,P.depth);P.inWater=w[1]<-275&&w[0]<65+(-267-w[1])*.343}
   if(!s)label=site.kind==='pasture'?'공터 밖에 착지!':site.kind==='buoy'?'부표를 놓쳤어요!':site.kind==='roof'?'옥상 밖으로 벗어났어요!':'착지 구역을 벗어났어요!';
+  else if(on){acc=on.zone===3?100:60;label=`${ship.name}에 착지!`;if(!P.late)adventure(40,`${ship.name} 명중!`,'#e0901c')}
   else if(d<target.w*.23){acc=100;label='퍼펙트!'}
   else if(d<target.w*.40){acc=60;label='좋아요!'}
   else if(d<target.w*.62){acc=30;label='아슬아슬!'}
-  else label=site.kind==='buoy'?'부표를 놓쳤어요':site.kind==='roof'?'옥상 표적을 벗어났어요':'표적에서 벗어났어요';
+  else label=P.inWater?'호수에 풍덩!':site.kind==='buoy'?'부표를 놓쳤어요':site.kind==='roof'?'옥상 표적을 벗어났어요':'표적에서 벗어났어요';
   if(P.late===1&&acc>30){acc=30;label='엉덩방아!'}
   const bold=(s&&!P.late&&acc>0&&P.openAlt<BONUS_ALT)?Math.round(clamp((BONUS_ALT-P.openAlt)/Math.max(40,BONUS_ALT-dangerThreshold())*100,0,100)):0;
   const starPts=P.stars*10,windPts=(P.gustPts||0)*(gear.bonus||1)+(P.adv||0),starsBefore=totalStars();
@@ -284,10 +287,10 @@ function land(){
   const missCM=Math.round(d/Math.max(1,W)*3000);
   let bestCM=null,newBest=false;
   if(s&&acc>0){try{const key=`parachute-best-cm-stage-${site.id}`,old=localStorage.getItem(key);bestCM=old===null?null:Number(old);newBest=bestCM===null||missCM<bestCM;if(newBest){bestCM=missCM;localStorage.setItem(key,String(bestCM))}}catch(e){bestCM=missCM}}
-  const pts=s?Math.round((acc+starPts+windPts+(soft&&acc>0?20:0))*multiplier*(MOD?.mult||1)*streakMul())+Math.min(bold,100):Math.floor((starPts+windPts)/2);
+  const pts=s?Math.round((acc+starPts+windPts+(soft&&acc>0?20:0))*multiplier*(on&&!P.late?ship.mult:1)*(MOD?.mult||1)*streakMul())+Math.min(bold,100):Math.floor((starPts+windPts)/2);
   const rating=!s?0:(acc===100&&soft?3:acc===100?2:acc>0?1:0);
   const streakWas=SAVE.streak||0;SAVE.streak=rating>0?streakWas+1:0;save();
-  P.result={streak:SAVE.streak,lost:rating?0:streakWas,mod:MOD?.mult>1?MOD:null,safe:s,soft,rating,late:P.late||0,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
+  P.result={ship:on&&!P.late?ship:null,streak:SAVE.streak,lost:rating?0:streakWas,mod:MOD?.mult>1?MOD:null,safe:s,soft,rating,late:P.late||0,softPts:soft&&acc>0?20:0,acc,bold:Math.min(bold,100),starPts,windPts,pts,label,missCM,bestCM,newBest,multiplier,onMat:s&&acc>0};
   if(rating>(SAVE.stars[site.id]||0)){SAVE.stars[site.id]=rating;save();const now=totalStars();G.unlock=CHUTES.filter(c=>c.need>starsBefore&&c.need<=now).map(c=>({...c})).pop()||null}
   if(!SAVE.best)SAVE.best={};const topPts=SAVE.best[site.id]||0;P.result.topPts=topPts;P.result.newTop=pts>topPts&&rating>0;if(P.result.newTop){SAVE.best[site.id]=pts;save()}
   if(rating>=2)throwConfetti(rating===3?90:45);
@@ -300,11 +303,11 @@ function land(){
   // 닿는 순간: 잠깐 멈췄다가 카메라가 출렁이고, 구경꾼이 반응한다.
   FX.freeze=s?(acc===100?.11:.06):.09;FX.shake=s?(soft?.35:.6):1.2;FX.punch=s?.07:.13;FX.jv=s?130:320;if(acc===100)FX.flash=.7;
   noise(.3,s?500:240,120,s?.22:.5,.6);if(acc>0)cheerSound(acc===100?1.25:acc===60?.9:.55);else noise(.9,520,330,.10,1.6,.25);
-  slam(!s?'쿵!':acc===100?'정중앙!':acc===60?'멋진 착지!':P.late===1?'엉덩방아!':acc?'아슬아슬!':'아깝다!',acc===100?'#ff7a1c':acc?'#e2604b':'#7d6a5c',soft&&acc?'사뿐히 내려앉았어요':'');
+  slam(!s?'쿵!':on&&!P.late?`${ship.name} 대박!`:acc===100?'정중앙!':acc===60?'멋진 착지!':P.late===1?'엉덩방아!':acc?'아슬아슬!':'아깝다!',acc===100?'#ff7a1c':acc?'#e2604b':'#7d6a5c',soft&&acc?'사뿐히 내려앉았어요':'');
 }
 function next(){if(G.stage>=STAGE_PLAN.length)goSelect();else startStage(G.stage+1)}
 
-const zoneAt=(x,z)=>{const d=groundDist(x-target.x,z-target.depth);return d<target.w*.23?3:d<target.w*.40?2:d<target.w*.62?1:0};
+const zoneAt=(x,z)=>{const o=shipAt(x,z);if(o)return o.zone;const d=groundDist(x-target.x,z-target.depth);return d<target.w*.23?3:d<target.w*.40?2:d<target.w*.62?1:0};
 // ---------- 업데이트 ----------
 function update(dt){
   t+=dt;
@@ -314,6 +317,7 @@ function update(dt){
   if(G.phase!=='play')return;
   if(target?.run&&target.tired==null&&P.state==='chute'&&P.y>0&&alt(P.y)<150){target.tired=target.x;target.vx=0;pop('헥헥… 표적이 지쳤어요!',W/2,ST+H*.205,'#e0506a',18);sfx(300,.35,'sine',.12,160)}
   if(target&&(site?.kind==='buoy'||target.run)&&P.state!=='landed'){const now=targetFutureX(0),ahead=targetFutureX(.02);target.x=now;target.vx=(ahead-now)/.02}
+  updateFireworks(dt);if(ship)moveShip(dt);
   plane.x+=plane.vx*dt;
   if(P.state==='plane'){
     if(plane.vx>0&&plane.x>W+90)plane.x=-90;if(plane.vx<0&&plane.x<-90)plane.x=W+90;
@@ -363,7 +367,7 @@ function update(dt){
     for(const s of stars)if(!s.got&&Math.hypot(s.y-P.y,groundDist(s.x-P.x,s.depth-P.depth))<34*(gear.magnet||1)*(P.magnet>0||P.fev>0?2.4:1)){s.got=true;P.stars++;feverAdd(MOD?.id==='stars'?5:9);sfx(880+P.stars*40,.1,'triangle',.12);burst(s.x,s.y,'#ffd84d',8);pop('+10',W/2,H*.42-48,'#ffb300',18)}
     updateSky(dt);
     const surf=GROUND-22;
-    if(P.y>=surf){P.y=surf;land()}
+    const onS=P.state==='chute'&&shipAt(P.x,P.depth),sf=onS?surf-ship.deck*ship.s/ALT_M*ALTPX:surf;if(P.y>=sf&&P.y<sf+34||P.y>=surf){const k=onS&&P.y<sf+34;P.y=k?sf:surf;if(k)P.on=onS;land()}
     camY=clamp(P.y-H*.38,0,WORLD-H);
   }else if(P.state==='landed'){
     P.landT+=dt;P.chute=Math.max(0,P.chute-dt*2);
@@ -644,7 +648,7 @@ function drawLanded(cx,r){
 }
 // 3D 곰이 내릴 때의 먼지·물보라·어지러운 별
 function landFX(cx,r){
-  const T=P.landT,q=mapProject(P.x,GROUND-22,P.depth),y=q.y,R=W*.24*(P.big||1),w=site.kind==='buoy',k=T/.8;
+  const T=P.landT,q=mapProject(P.x,P.on?P.y:GROUND-22,P.depth),y=q.y,R=W*.24*(P.big||1),w=!P.on&&(site.kind==='buoy'||P.inWater),k=T/.8;
   if(k<1){ctx.save();const n=w?20:16;for(let i=0;i<n;i++){const a=i/n*6.283+.3*Math.sin(i*5),d=12+R*easeOut(k)*(1+.25*Math.sin(i*7)),z=(4+4*Math.sin(i*3.1)**2)*(1+k*1.4);ctx.globalAlpha=(1-k)*.55;ell(cx+Math.cos(a)*d,y+Math.sin(a)*d*.5-12*k,z,z*.8,w?'#e9fbff':site.city?'#e9dcc2':'#d8e4ae')}ctx.restore()}
   if(w&&r.acc===0){ctx.save();ctx.strokeStyle='#fff';for(let i=0;i<3;i++){const g=(T*.6+i/3)%1;ctx.globalAlpha=(1-g)*.7;ctx.lineWidth=2.4*(1-g)+.6;ctx.beginPath();ctx.ellipse(cx,y,34+g*52,(34+g*52)*.5,0,0,7);ctx.stroke()}ctx.restore()}
   if(!r.safe&&T>1.2)for(let i=0;i<3;i++){const a=t*4+i*2.1;starShape(cx+Math.cos(a)*36,y-W*.245+Math.sin(a)*10,6.5,true)}
@@ -686,7 +690,7 @@ function drawSlam(){
 }
 // 표적 중심에서 발끝까지 줄자를 뽑아 거리를 잰다.
 function drawMeasure(){
-  const r=P.result,T=P.landT-.28;if(!r.safe||T<0)return;const a=mapProject(target.x,GROUND-22,target.depth),b=mapProject(P.x,GROUND-22,P.depth),k=easeOut(clamp(T/.45,0,1)),x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,col=r.acc===100?'#35b36c':r.acc?'#ff9a2e':'#e2604b',cm=Math.round(r.missCM*k);
+  const r=P.result,T=P.landT-.28;if(!r.safe||T<0)return;const o=P.on&&ship,gy=o?P.y:GROUND-22,a=mapProject(o?ship.x:target.x,gy,o?ship.z:target.depth),b=mapProject(P.x,gy,P.depth),k=easeOut(clamp(T/.45,0,1)),x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,col=r.acc===100?'#35b36c':r.acc?'#ff9a2e':'#e2604b',cm=Math.round(r.missCM*k);
   ctx.save();ctx.lineCap='round';for(const [c,w] of[['#fff',8],[col,4]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(x,y);ctx.stroke()}ell(a.x,a.y,6,6,col,'#fff');
   const lx=clamp((a.x+x)/2,62,W-62),ly=Math.min(H-SB-124,Math.max(a.y,b.y)+38);chip(`${cm}cm`,ly,17,'#fff',col,lx);ctx.restore();
 }
@@ -738,7 +742,7 @@ function heroState(pos){
   const k=World3D.cam().f/Math.max(4,World3D.depth(...pos)),c=World3D.cam(),j=(land?0:FX.jerk)/k,p=pos.map((v,i)=>v-c.U[i]*j);
   let pl=null;if(plane3)pl={x:0,y:W*.03,s:1.3,back:0,dir:Math.sign(plane.vx)||1};else if(fall&&T<1.5){const d=P.jumpDir;pl={x:d*(30*T+150*T*T),y:20*T+70*T+170*T*T,s:1.3*(W*.073/uF)*(1+T*.34),back:1.2*Math.min(1,T*3),dir:d,up:.16*Math.min(1,T*2)}}
   const near=clamp(1-alt3(P.y)/520,0,1);
-  return{id:P,mode:land?'land':P.state,t,T,pos:p,unit:u,pitch:camPitch,bank:P.bank,swing:P.swing,spin:P.spin*Math.sin(t*25)*.4,chute:P.chute,flare:P.flare,flip:P.flip,near:smooth(120,15,alt3(P.y)),wind:(wind?.current||0)/90,vx:P.vx,big:b,wing:(gear?.wing||1)/(MOD?.id==='big'?1.38:1),design:myChute().id,plane:pl,dir:plane3?pl.dir:dir,win:land&&r.safe&&r.acc>0&&r.late!==1,safe:land?r.safe:true,hop,impact:P.impact||0,wet:land&&site.kind==='buoy'&&r.acc===0,fever:!land&&P.fev>0?Math.min(1,P.fev*1.5)*Math.min(1,(6.5-P.fev)*5):0,glow:P.fev>0&&!land?.06+.05*Math.sin(t*12):0,shadow:plane3?0:land?.42:.40*Math.pow(near,1.6)};
+  return{id:P,mode:land?'land':P.state,t,T,pos:p,unit:u,pitch:camPitch,bank:P.bank,swing:P.swing,spin:P.spin*Math.sin(t*25)*.4,chute:P.chute,flare:P.flare,flip:P.flip,near:smooth(120,15,alt3(P.y)),wind:(wind?.current||0)/90,vx:P.vx,big:b,wing:(gear?.wing||1)/(MOD?.id==='big'?1.38:1),design:myChute().id,plane:pl,dir:plane3?pl.dir:dir,win:land&&r.safe&&r.acc>0&&r.late!==1,safe:land?r.safe:true,hop,impact:P.impact||0,wet:land&&!P.on&&((site.kind==='buoy'&&r.acc===0)||P.inWater),fever:!land&&P.fev>0?Math.min(1,P.fev*1.5)*Math.min(1,(6.5-P.fev)*5):0,glow:P.fev>0&&!land?.06+.05*Math.sin(t*12):0,shadow:plane3?0:land?.42:.40*Math.pow(near,1.6)};
 }
 const mix2=(a,b,k)=>a+(b-a)*k;
 // 높이서는 거의 내려다보고, 내려올수록 카메라가 눕고 가까워진다.
@@ -752,7 +756,7 @@ function cam3(){
 }
 // 새·열기구·선물을 3D 세계에 놓는다.
 // 아래에서 올라오는 게 잘 보이도록 높이 차이를 과장한다(부딪히는 순간의 높이는 그대로).
-function skyWorld(e){const w=toWorld(e.x,e.y,e.depth),z=alt3(P.y)*ALT_M,d=w[2]-z;w[2]=Math.max(e.k==='bird'?16:28,z+d*(d<0?3.4:1.7));return w}
+function skyWorld(e){if(e.fw)return[e.fw.x,e.fw.y,e.fw.z];const w=toWorld(e.x,e.y,e.depth),z=alt3(P.y)*ALT_M,d=w[2]-z;w[2]=Math.max(e.k==='bird'||e.k==='dove'?16:28,z+d*(d<0?3.4:1.7));return w}
 const WHITE3=[1,1,1];
 function sky3(){
   const o=[];
@@ -760,10 +764,13 @@ function sky3(){
   for(const e of sky){
     if(!e.on||e.done||e.k==='lift'||(e.k==='gift'&&e.got))continue;
     const [x,y,z]=skyWorld(e),g=clamp(e.t*2.5,0,1);
+    if(e.k==='fire')continue;
+    if(e.k==='dove'){for(const q of e.g){const f=q.fly!=null?e.t-q.fly:0;for(let i=0;i<6;i++){const a=i*1.05+q.ph,r=(i?10+i*2.1:0)+f*70,w=q.dx/W*MAP_W+Math.sin(e.t*1.6+q.ph)*3;o.push({k:'dove',x:x+w+Math.cos(a+e.t*.7)*r,y:y+Math.sin(a+e.t*.7)*r*.8,z:z-14+Math.sin(e.t*3+i*2)*3+i*1.8+f*40,s:4.3*g,r:a+e.t*.7+1.6,flap:Math.sin(e.t*17+i*1.7)*.95+.1})}}continue}
     if(e.k==='bird'){const d=Math.sign(e.v);[[0,0],[-1,-.75],[-1,.8],[-2,-1.5],[-2,1.6]].forEach(([a,b],i)=>o.push({k:'bird',x:x+d*a*14,y:y+b*14,z:z+Math.sin(e.t*2.4+i)*1.6+(i%2)*2,s:6.4*g,r:d>0?0:Math.PI,flap:Math.sin(e.t*9+i*.9)*.75+.12}))}
     else if(e.k==='balloon')o.push({k:'balloon',x,y,z:z-50+Math.sin(e.t*1.4)*1.5-(e.sq||0)*9,s:17*g*(1+Math.sin((e.sq||0)*9)*.10*(e.sq||0)),r:e.t*.12+e.ph,t:[[1,.47,.38],[.30,.68,.90],[1,.74,.25]][e.col]});
     else o.push({k:'gift',x,y,z:z-18+Math.sin(e.t*2.2)*1.5,s:10*g,r:Math.sin(e.t*.9)*.6});
   }
+  if(ship)o.push({k:ship.k,x:ship.wx,y:ship.wy,z:Math.sin(t*1.3)*.25,s:ship.s,r:ship.ang});
   // 멀리 떠다니는 풍경용 열기구와 갈매기
   if(site.city){const a=t*.012;for(let i=0;i<3;i++)o.push({k:'balloon',x:-260+i*250+Math.sin(a*6+i*2)*24,y:(.5-site.mapV)*MAP_L+430+i*70,z:120+i*28+Math.sin(t*.5+i)*4,s:9,r:t*.05+i,t:[[1,.55,.42],[.42,.74,.55],[.98,.76,.34]][i]})}
   else for(let i=0;i<4;i++){const a=t*.22+i*1.6;o.push({k:'bird',x:150+Math.cos(a)*(60+i*14),y:300+Math.sin(a)*(60+i*14),z:78+i*7,s:2.6,r:a+Math.PI/2,flap:Math.sin(t*5+i)*.45+.1})}
@@ -773,7 +780,7 @@ function draw3(){
   const p=toWorld(P.x,P.y,P.depth),tg=toWorld(target.x,GROUND-22,target.depth),h=alt3(P.y)/MAXALT,near=clamp(1-alt3(P.y)/520,0,1),z=p[2],air=P.state==='chute'||P.state==='fall';
   const water=site.kind==='buoy',landed=P.state==='landed';
   World3D.render(W3D,{site:[((site.mapU-.5))*MAP_W,(.5-site.mapV)*MAP_L,site.id],t,h,target:[tg[0],tg[1],target.w/2/W*MAP_W,1],water,clockY:W3D.clockY,
-    dyn:sky3(),hero:World3D.hero?heroState(p):null,wind:clamp(Math.abs(wind?.current||wind?.v||0)/90,0,1),cheer:landed&&P.result.rating>0?1.5:0,
+    flash:fwFlash*.55,flashC:fwCol,dyn:sky3(),hero:World3D.hero?heroState(p):null,wind:clamp(Math.abs(wind?.current||wind?.v||0)/90,0,1),cheer:landed&&P.result.rating>0?1.5:0,
     shadow:[p[0]+z*.62,p[1]+z*.48,P.state==='chute'?9+4*near:6,air?(World3D.hero?.10+.05*near:.10+.34*near):0]});
 }
 
@@ -798,10 +805,10 @@ function wearChute(id){SAVE.chute=id;SAVE.seen=Math.max(SAVE.seen||0,totalStars(
 // ---------- 하늘의 변수와 선물 ----------
 // 단계별 등장 순서: [종류, 고도m]. 앞 단계는 하나씩 배우고 뒤로 갈수록 섞인다.
 const EVENTS={
-  7:[['gift',560],['bird',330]],
+  7:[['gift',600],['dove',330]],
   8:[['bird',600],['gift',380]],
   9:[['balloon',600],['gift',430],['balloon',250]],
-  10:[['bird',640],['gift',400],['bird',200]],
+  10:[['fire',620],['gift',500],['fire',380],['fire',210]],
   1:[['lift',620],['gift',420],['bird',240]],
   2:[['balloon',560],['lift',400],['balloon',230]],
   3:[['bird',560],['gift',400],['balloon',230]],
@@ -817,18 +824,21 @@ function setupSky(){
   for(const [k,a] of MOD?.events||EVENTS[site.id]||[])if(k==='gust')wind.gusts.push({alt:a,dir:Math.random()<.5?-1:1,power:58,width:80,charge:0,mastered:false});
   P.shield=gear.shield||0;P.stun=0;P.adv=0;P.hits=0;P.dodge=0;P.magnet=0;P.lift=0;
 }
-const SKY_LEAD={bird:175,balloon:235,lift:210,gift:235};
+const SKY_LEAD={dove:255,fire:250,bird:175,balloon:235,lift:210,gift:235};
 function spawnSky(e){
   const eta=glideTime(alt(P.y),e.a),side=Math.random()<.5?-1:1;e.on=true;e.side=side;e.ph=rnd(0,6);
   if(e.k==='bird'){e.v=side*rnd(38,48);e.tx=clamp(P.x+(target.x-P.x)*.6,50,W-50);e.x=e.tx-e.v*eta;e.depth=P.depth;e.r=27;chirp()}
   else if(e.k==='balloon'){e.x=clamp(P.x+(target.x-P.x)*.6+rnd(-34,34),46,W-46);e.v=side*rnd(3,7);e.depth=P.depth+(target.depth-P.depth)*.6;e.r=36;e.col=Math.floor(rnd(0,3))}
+  else if(e.k==='dove'){ // 네 길 가운데 하나만 비어 있다
+    const mid=P.x+(target.x-P.x)*.6,gap=Math.floor(rnd(0,4));e.x=mid;e.v=0;e.depth=P.depth+(target.depth-P.depth)*.6;e.r=21;e.g=[-66,-22,22,66].map((dx,i)=>i===gap?null:{dx,ph:rnd(0,6),k:'bird',side:i<gap?-1:1,v:0}).filter(Boolean);e.gx=-66+gap*44;bellRing();
+  }else if(e.k==='fire'){e.x=P.x+(target.x-P.x)*.6+side*rnd(36,52);e.v=0;e.depth=P.depth+(target.depth-P.depth)*.6;e.r=17;e.c=FIRE[Math.floor(rnd(0,FIRE.length))];sfx(420,.95,'sine',.07,1500)}
   else if(e.k==='lift'){e.x=clamp(target.x+side*rnd(30,52),50,W-50);e.v=0;e.depth=target.depth*.6;e.r=34}
   else{e.x=clamp(target.x+side*rnd(48,78),44,W-44);e.v=0;e.depth=target.depth*.5;e.r=30}
   if(!SAVE.met)SAVE.met={};
   if(!SAVE.met[e.k]){SAVE.met[e.k]=1;save();coach={k:e.k,t:3.4}}
 }
 let coach=null;
-const COACH={bird:'새 떼가 와요! 길을 비켜 주세요',balloon:'열기구 위에 내려서 통통 튀어요!',lift:'따뜻한 바람 기둥에 들어가면 떠올라요',gift:'선물 풍선이에요! 다가가서 잡아요'};
+const COACH={bird:'새 떼가 와요! 길을 비켜 주세요',balloon:'열기구 위에 내려서 통통 튀어요!',lift:'따뜻한 바람 기둥에 들어가면 떠올라요',gift:'선물 풍선이에요! 다가가서 잡아요',dove:'종소리에 비둘기 떼가 날아올라요! 빈틈으로!',fire:'불꽃을 살짝 스치면 피버가 확 차요'};
 function chirp(){sfx(1500,.07,'sine',.07,500);setTimeout(()=>sfx(1750,.08,'sine',.07,-300),110)}
 function adventure(n,label,col){const v=Math.round(n*(gear.bonus||1)*(P.fev>0?2:1));P.adv+=v;feverAdd(8+n*.55);pop(`${label} +${v}`,W/2,ST+H*.165,col,24)}
 function updateSky(dt){
@@ -842,7 +852,18 @@ function updateSky(dt){
     const dy=e.y-P.y,d=groundDist(e.x-P.x,e.depth-P.depth);
     if(e.k==='bird'&&dy>210)e.depth+=(P.depth-e.depth)*Math.min(1,dt*2);
     if(dy<-900||e.x<-W*1.2||e.x>W*2.2){e.done=true;continue}
+    if(e.k==='fire'&&!e.fw&&dy<135){e.fw=fireworkAt(...skyWorld(e),e.c,1)}
     if(P.state!=='chute')continue;
+    if(e.k==='dove'){
+      e.depth+=(P.depth-e.depth)*(dy>140?Math.min(1,dt*1.6):0);
+      for(const g of e.g)if(!g.hit&&Math.abs(dy)<58&&groundDist(e.x+g.dx-P.x,e.depth-P.depth)<e.r){g.hit=1;e.hit=1;g.fly=e.t;bump(g)}
+      if(dy<-62&&!e.judged){e.judged=true;if(!e.hit&&Math.abs(e.x+e.gx-P.x)<44){P.dodge++;adventure(35,'비둘기 사이로 쏙!','#5f7fd0');sfx(880,.14,'triangle',.12,300)}}
+      continue;
+    }
+    if(e.k==='fire'){
+      if(e.fw&&!e.judged&&Math.abs(dy)<78){if(d<e.r){e.judged=true;bump({k:'fire',x:e.x})}else if(d<72&&Math.abs(dy)<34){e.judged=true;feverAdd(42);adventure(25,'불꽃 스치기!','#ff6a3c');sfx(980,.16,'triangle',.12,500);buzz(20)}}
+      continue;
+    }
     if(e.k==='gift'){
       if(!e.got&&Math.abs(dy)<95&&d<e.r*mag){e.got=true;openGift(e)}
     }else if(e.k==='lift'){
@@ -859,6 +880,57 @@ function updateSky(dt){
     }
   }
 }
+// ---------- 도시의 사건: 종소리·불꽃놀이·배 ----------
+function bellRing(){
+  for(let i=0;i<4;i++)setTimeout(()=>{if(G.phase!=='play')return;for(const [m,v,d] of[[1,.17,2.2],[2.01,.09,1.5],[2.74,.07,1.1],[5.1,.03,.5]])sfx(196*(i%2?1:1.19)*m,d,'sine',v,-2);if(i<2)FX.shake=Math.max(FX.shake,.12)},i*520);
+  setTimeout(()=>noise(1.3,1400,700,.16,.7),260);pop('댕~ 댕~',W/2,H*.60,'#c98a2c',26);
+}
+const FIRE=[[[255,120,90],[255,220,120]],[[120,210,255],[255,255,255]],[[255,110,190],[255,210,235]],[[140,240,150],[255,250,170]],[[255,200,80],[255,130,60]]];
+let fireworks=[],fwFlash=0,fwCol=[1,1,1];
+function fireworkAt(x,y,z,c,k=1){
+  const f={x,y,z,c,k,t:0,p:[]};for(let i=0;i<(k<1?40:58);i++){const u=rnd(-1,1),a=rnd(0,6.283),r=Math.sqrt(1-u*u),v=rnd(.82,1.05)*(i%4?1:.55);f.p.push([r*Math.cos(a)*v,r*Math.sin(a)*v,u*v,i%3?0:1])}fireworks.push(f);
+  fwFlash=Math.max(fwFlash,k);fwCol=c[0].map(v=>v/255);noise(.7,170,60,.55*k,.5);noise(.9,3200,2200,.07*k,1.2,.28);if(k>=1){FX.shake=Math.max(FX.shake,.35);buzz(16)}return f;
+}
+let showT=0;
+function updateFireworks(dt){
+  for(const f of fireworks)f.t+=dt;fireworks=fireworks.filter(f=>f.t<1.7);fwFlash=Math.max(0,fwFlash-dt*2.3);
+  // 호수에 성공하면 하늘 가득 축하 불꽃
+  if(site.id===10&&W3D&&P.state==='landed'&&P.result.rating>0&&P.landT<7&&(showT-=dt)<0){showT=rnd(.28,.6);const w=toWorld(P.x,P.y,P.depth);fireworkAt(w[0]+rnd(-95,95),w[1]+rnd(150,270),rnd(48,92),FIRE[Math.floor(rnd(0,FIRE.length))],.8)}
+}
+function drawFireworks(){
+  if(!W3D)return;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  for(const e of sky)if(e.k==='fire'&&e.on&&!e.fw&&!e.done){const w=skyWorld(e),k=clamp(e.t*1.0,0,1);for(let i=0;i<9;i++){const z=w[2]*(k-i*.022);if(z<0)break;const q=World3D.project(w[0]+Math.sin(z*.2)*1.2,w[1],z);ctx.globalAlpha=(1-i/9)*.9;ell(q.x,q.y,(4.5-i*.4)*W/390,(4.5-i*.4)*W/390,i?'#ffb35c':'#fff6d8')}}
+  for(const f of fireworks){const R=46*f.k*(1-Math.pow(1-Math.min(1,f.t/1.1),3)),R0=46*f.k*(1-Math.pow(1-Math.min(1,Math.max(0,f.t-.11)/1.1),3)),g=f.t*f.t*9,a=clamp((1.7-f.t)/.9,0,1),c=World3D.project(f.x,f.y,f.z);
+    if(World3D.depth(f.x,f.y,f.z)<14)continue;if(f.t<.22){ctx.globalAlpha=1-f.t/.22;const r=c.k*30*f.k,G0=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,r);G0.addColorStop(0,'rgba(255,255,240,.95)');G0.addColorStop(1,'rgba(255,200,140,0)');ell(c.x,c.y,r,r,G0)}
+    for(const [x,y,z,ci] of f.p){const p=World3D.project(f.x+x*R,f.y+y*R,f.z+z*R-g),q=World3D.project(f.x+x*R0,f.y+y*R0,f.z+z*R0-g*.8),tw=f.t>.8?.45+.55*Math.sin(f.t*40+x*90):1;ctx.globalAlpha=a*Math.max(0,tw);ctx.strokeStyle=`rgb(${f.c[ci]})`;ctx.lineWidth=clamp(p.k*1.1,1.2,4.2)*(.5+.5*a);ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke()}}
+  ctx.restore();
+}
+// 움직이는 보너스 표적: 아르노강 조각배, 취리히 호수 유람선
+const SHIPS={
+  8:{k:'skiff',name:'조각배',dx:96,dy:-57,dir:[.863,-.505],amp:30,rate:.42,s:1.15,len:12.5,wid:5.6,ox:0,r:5.2,deck:2.5,mult:1.5},
+  9:{k:'ferry',name:'유람선',dx:-172,dy:-66,dir:[.36,-.933],amp:40,rate:.30,s:1,len:32,wid:9.2,ox:3,r:8.4,deck:6.8,mult:2,horn:true}
+};
+let ship=null;
+function setupShip(){ship=null;const d=W3D&&SHIPS[site.id];if(!d)return;ship={...d,ph:rnd(0,6.28),t:0};moveShip(0)}
+function moveShip(dt){
+  const b=ship;if(!b)return;b.t+=dt;const a=b.t*b.rate+b.ph,q=Math.sin(a),v=Math.cos(a),gx=((site.mapU-.5))*MAP_W,gy=(.5-site.mapV)*MAP_L,cs=b.dir[0],sn=b.dir[1];
+  const was=b.wx;b.wx=gx+b.dx+cs*q*b.amp;b.wy=gy+b.dy+sn*q*b.amp;b.face=b.face??(v>0?1:-1);b.face+=((v>0?1:-1)-b.face)*Math.min(1,dt*1.6);b.ang=Math.atan2(sn,cs)+(1-b.face)*Math.PI/2;
+  const mx=b.wx+Math.cos(b.ang)*b.ox*b.s,my=b.wy+Math.sin(b.ang)*b.ox*b.s,x=target.baseX+(mx-gx)/MAP_W*W,z=target.depth+(gy-my)/(DEPTH_V*MAP_L);
+  if(P.on&&P.state==='landed'){P.x+=x-b.x;P.depth+=z-b.z}b.x=x;b.z=z;
+  // 방향을 틀기 직전에 뱃고동
+  if(b.horn&&P.state==='chute'){const left=((Math.PI/2-a)%Math.PI+Math.PI)%Math.PI/b.rate;if(left<1.7&&!b.tooted){b.tooted=true;sfx(147,1.1,'sawtooth',.07,-3);sfx(185,1.1,'sawtooth',.05,-3);pop('뿌~~ 유람선이 방향을 틀어요',W/2,H*.60,'#2f6fb8',18)}if(left>3)b.tooted=false}
+}
+// 갑판 위인지, 표적 중심에서 얼마나 떨어졌는지
+function shipAt(x,z){
+  const b=ship;if(!b)return null;const wx=((site.mapU-.5)+(x-target.baseX)/W)*MAP_W-b.wx,wy=(.5-site.mapV-(z-target.depth)*DEPTH_V)*MAP_L-b.wy,c=Math.cos(b.ang),q=Math.sin(b.ang),u=(wx*c+wy*q)/b.s,v=(-wx*q+wy*c)/b.s;
+  if(Math.abs(u)>b.len+1.5||Math.abs(v)>b.wid+1.5)return null;const d=Math.hypot(u-b.ox,v);return{d,zone:d<b.r*.55?3:2};
+}
+function drawShipPin(){
+  const b=ship;if(!b||P.state==='landed'||P.state==='plane')return;const q=World3D.project(b.wx,b.wy,b.deck*b.s+(b.k==='ferry'?8:5)),h=alt(P.y);
+  const lab=`${b.name} ×${b.mult}`,w=textW(lab,13)+34,y0=q.y-16,x=clamp(q.x,w/2+8,W-w/2-46),y=clamp(y0,ST+150,H*.80),off=Math.abs(x-q.x)>w*.5||Math.abs(y-y0)>20,a=off?1:clamp((h-60)/80,0,1);if(a<=0)return;
+  ctx.save();ctx.globalAlpha=a;ctx.translate(x,y+Math.sin(t*4)*3);rr(-w/2,-14,w,28,14);ctx.fillStyle='#ffc53a';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();starShape(-w/2+15,0,7,true);txt(lab,9,1,13,'#6a3d12','center',false);
+  const r=Math.atan2(q.y-y,q.x-x);ctx.translate(off?Math.cos(r)*(w/2+7):0,off?Math.sin(r)*21:19);ctx.rotate(off?r:Math.PI/2);ctx.beginPath();ctx.moveTo(-4,-7);ctx.lineTo(6,0);ctx.lineTo(-4,7);ctx.closePath();ctx.fillStyle='#ffc53a';ctx.fill();ctx.restore();
+}
 // 열기구는 위에서 밟으면 트램펄린. 세 번 튀면 펑!
 function bounceOn(e){
   e.n=(e.n||0)+1;e.cool=.35;e.sq=1;P.vy=-430;P.boing=.62;P.flare=0;P.swv+=(Math.random()<.5?-1:1)*1.6;FX.freeze=.05;FX.jv=520;FX.punch=.08;FX.shake=.3;
@@ -873,7 +945,7 @@ function bump(e){
   const k=gear.knock||1,dir=e.k==='bird'?e.side:Math.sign(P.x-e.x)||1;
   FX.freeze=.05;FX.shake=.7;P.swv+=dir*2.4;noise(.25,700,300,.3);
   P.vx=clamp(P.vx*.3+dir*(e.k==='bird'?300:380)*k,-390,390);P.spin=(e.k==='bird'?1:1.3)*k;P.stun=.7*k;P.hits++;
-  if(P.stars>0){P.stars--;pop('앗! 별을 떨어뜨렸어요',W/2,H*.42-60,'#e2604b',19);drops.push({x:rnd(-20,20),y:0,vx:rnd(-50,50),vy:-150,t:0})}else pop(e.k==='bird'?'푸드덕!':'퉁!',W/2,H*.42-60,'#e2604b',22);
+  if(P.stars>0){P.stars--;pop('앗! 별을 떨어뜨렸어요',W/2,H*.42-60,'#e2604b',19);drops.push({x:rnd(-20,20),y:0,vx:rnd(-50,50),vy:-150,t:0})}else pop(e.k==='bird'?'푸드덕!':e.k==='fire'?'앗 뜨거!':'퉁!',W/2,H*.42-60,'#e2604b',22);
   for(let i=0;i<(e.k==='bird'?9:4);i++)drops.push({x:rnd(-24,24),y:rnd(-20,20),vx:rnd(-90,90),vy:rnd(-120,-20),t:0,f:e.k==='bird'?'feather':'puff',r:rnd(0,6)});
   sfx(e.k==='bird'?300:170,.2,'triangle',.18,-120);if(e.k==='bird')chirp();buzz([30,30,30]);
 }
@@ -891,7 +963,7 @@ function skyProject(e){if(W3D){const q=World3D.project(...skyWorld(e)),dy=e.y-P.
 function drawSky(front){
   for(const e of sky){
     if(!e.on||e.done||(e.k==='gift'&&e.got))continue;
-    if(W3D&&e.k!=='lift')continue;
+    if(W3D?e.k!=='lift':e.k==='dove'||e.k==='fire')continue;
     const q=skyProject(e);if((q.dy<-30)!==front)continue;if(q.y<-160||q.y>H+160)continue;
     const a=clamp(e.t*3,0,1)*clamp(1+(q.dy+260)/320,0,1);if(a<=0)continue;ctx.save();ctx.globalAlpha=a;ctx.translate(q.x,q.y);ctx.scale(q.s,q.s);
     if(e.k==='bird')drawBirds(e);else if(e.k==='balloon')drawBalloon(e);else if(e.k==='gift')drawGift(e);else drawLift(e);
@@ -959,7 +1031,7 @@ function drawCloset(){
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6fc0f1');g.addColorStop(1,'#d5f0fb');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);drawCloud((W*.2+t*7)%(W+160)-80,H*.12,.8);drawCloud((W*.7+t*5)%(W+160)-80,H*.55,1);
   const top=ST+12,n=totalStars(),mine=myChute(),cw=Math.min(W-28,460),x0=(W-cw)/2;
   button('back','',14,top,42,40,'cream',()=>go(()=>{G.phase=G.back}),{icon:'back',r:14,is:11});txt('낙하산 고르기',W/2,top+22,20,'#fff');panel(W-88,top,74,40,16);starShape(W-70,top+20,8,true);txt(`${n}/${STAGE_PLAN.length*3}`,W-39,top+21,14,INK,'center',false);
-  const hy=top+54,hh=Math.min(196,(H-SB-hy)*.27);panel(x0,hy,cw,hh,24);canopyIn(mine.id,x0+20,hy+10+Math.sin(t*1.8)*3,cw-40,hh-66);txt(mine.name,W/2,hy+hh-38,20,INK,'center',false);txt(mine.perk,W/2,hy+hh-17,13,'#a5653f','center',false);
+  const live=scene3(),hy=top+54,hh=live?Math.min(270,(H-SB-hy)*.35):Math.min(196,(H-SB-hy)*.27);panel(x0,hy,cw,hh,24);if(live){const wh=hh-56;drawScene3({id:mine.id,px:wh/5.7,sy:hy+wh*.94,dist:150,pitch:.42,z:95});ctx.save();ctx.globalCompositeOperation='destination-out';rr(x0+6,hy+6,cw-12,wh,19);ctx.fillStyle='#000';ctx.fill();ctx.restore()}else canopyIn(mine.id,x0+20,hy+10+Math.sin(t*1.8)*3,cw-40,hh-66);txt(mine.name,W/2,hy+hh-38,20,INK,'center',false);txt(mine.perk,W/2,hy+hh-17,13,'#a5653f','center',false);
   const gy=hy+hh+14,gap=10,rows=4,h=Math.min(128,(H-SB-16-gy-gap*(rows-1))/rows),w=(cw-gap)/2;
   CHUTES.forEach((c,i)=>{const full=i===6,x=full?x0:x0+(i%2)*(w+gap),y=gy+Math.floor(i/2)*(h+gap),ww=full?cw:w,open=n>=c.need,on=c.id===mine.id,dn=pressed?.id==='c'+c.id?3:0;
     ctx.save();ctx.translate(0,dn);panel(x,y,ww,h,18,on?'#fff3cf':open?CREAM:'#e9eef0');if(on){rr(x+2,y+2,ww-4,h-4,16);ctx.strokeStyle='#ffb52e';ctx.lineWidth=3.5;ctx.stroke()}
@@ -1085,7 +1157,7 @@ function drawHUD(){
 function drawTargetArrow(){
   if(P.state!=='chute'&&P.state!=='fall')return;
   const q=mapProject(target.x,GROUND-22,target.depth),m=34,x=clamp(q.x,m,W-m-26),y=clamp(q.y,ST+130,H*.92);
-  if(q.x>-12&&q.x<W+12&&q.y<H*.97)return;
+  if(q.x>-12&&q.x<W+12&&q.y<H*.97)return;if(ship&&groundDist(P.x-ship.x,P.depth-ship.z)<70)return;
   const a=Math.atan2(q.y-y,q.x-x),b=Math.sin(t*7)*3;
   ctx.save();ctx.translate(x+Math.cos(a)*b,y+Math.sin(a)*b);ell(0,0,18,18,'#ff6f61','#fff');ctx.rotate(a);ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(8,0);ctx.lineTo(-5,8);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.restore();
 }
@@ -1152,7 +1224,7 @@ function drawCard(){
   txt(`${pts}점`,W/2,y+122,24,INK,'center',false);
   const rows=[`중심에서 ${r.missCM}cm`];if(r.newTop)rows.push('최고 점수!');else if(r.topPts)rows.push(`최고 ${r.topPts}점`);
   txt(rows.join('  ·  '),W/2,y+149,13,r.newTop?'#d98412':'#9b7f68','center',false);
-  const b=[];if(r.mod)b.push(`${r.mod.name} ×${r.mod.mult}`);if(r.streak>1)b.push(`${r.streak}연속`);if(r.softPts)b.push('부드러운 착지 +20');if(r.starPts)b.push(`별 +${r.starPts}`);if(r.windPts)b.push(`모험 +${r.windPts}`);if(r.multiplier>1&&win)b.push(`늦게 펼치기 ×${r.multiplier}`);
+  const b=[];if(r.ship)b.push(`${r.ship.name} ×${r.ship.mult}`);if(r.mod)b.push(`${r.mod.name} ×${r.mod.mult}`);if(r.streak>1)b.push(`${r.streak}연속`);if(r.softPts)b.push('부드러운 착지 +20');if(r.starPts)b.push(`별 +${r.starPts}`);if(r.windPts)b.push(`모험 +${r.windPts}`);if(r.multiplier>1&&win)b.push(`늦게 펼치기 ×${r.multiplier}`);
   const tip=r.late===1?'빨간 구간 바로 위에서 펼치면 점수가 두 배예요':win?b.slice(0,3).join('   '):!r.safe?'낙하산을 조금 더 일찍 펼쳐 보세요':'바람 반대쪽으로 미리 움직여 보세요';
   if(tip){let z=12;while(z>9&&textW(tip,z)>cw-50)z-=.5;rr(x+14,y+168,cw-28,26,13);ctx.fillStyle='#f6ead6';ctx.fill();txt(tip,W/2,y+182,z,'#8a6a50','center',false)}
   ctx.restore();
@@ -1165,18 +1237,29 @@ function drawCard(){
 
 // ---------- 첫 화면 · 스테이지 선택 · 일시정지 ----------
 function coverCity(img,o){const k=Math.max(W/941,H/1670),mw=941*k,mh=1670*k,s=1.12,dx=Math.sin(t*.12)*W*.05,dy=Math.cos(t*.1)*H*.02;ctx.save();ctx.translate(W/2+dx,H/2+dy);ctx.scale(s,s);ctx.drawImage(img,-mw/2+o[0]*mw,-mh/2+o[2]*mh,(o[1]-o[0])*mw,(o[3]-o[2])*mh);ctx.restore()}
+// ---------- 첫 화면과 옷장의 3D 무대 ----------
+const STAGE0=World3D.ok?world(STAGE_PLAN[0]):null;if(STAGE0)World3D.need(STAGE0);
+const scene3=()=>!!(STAGE0&&World3D.ok&&World3D.hero&&World3D.usable(STAGE0)&&World3D.ready(STAGE0));
+function drawScene3(o){ // o:{px:곰 한 칸 크기, sy:곰 발 높이, dist, pitch, z}
+  const s0=STAGE_PLAN[0],a=t*.07,x=-10+70*Math.sin(a),y=10+70*Math.sin(a*.7+1),sw=Math.sin(t*.9);camPitch=o.pitch;
+  World3D.setCam({x,y,z:o.z,roll:0,fk:.86,dist:o.dist,pitch:o.pitch,sy:o.sy,W,H});
+  World3D.render(STAGE0,{site:[(s0.mapU-.5)*MAP_W,(.5-s0.mapV)*MAP_L,s0.id],t,h:.5,target:[0,-5000,1,1],water:false,clockY:STAGE0.clockY,dyn:o.dyn||[],wind:.4,cheer:0,shadow:[0,0,1,0],
+    hero:{id:'scene'+(o.id||''),mode:'chute',t,T:9,pos:[x,y,o.z],unit:o.px,pitch:o.pitch,bank:sw*.55,swing:sw*.10,spin:0,chute:1,flare:o.flare||0,flip:0,near:0,wind:.25,vx:0,big:1,wing:1.06,design:myChute().id,plane:null,dir:1,win:false,safe:true,hop:0,impact:0,wet:false,fever:0,glow:0,shadow:0}});
+}
 function drawTitle(){
+  const three=scene3();if(three){const B=[];for(let i=0;i<5;i++){const a=t*.2+i*1.3;B.push({k:'dove',x:-60+((t*9+i*17)%260)-60,y:130+i*13+Math.sin(a)*10,z:112+Math.sin(a*2+i)*5,s:3.4,r:.15,flap:Math.sin(t*12+i)*.8+.1})}for(let i=0;i<3;i++)B.push({k:'balloon',x:-170+i*165+Math.sin(t*.2+i)*8,y:330+i*60,z:105+i*24+Math.sin(t*.6+i)*4,s:10,r:t*.05+i,t:[[1,.55,.42],[.42,.74,.55],[.98,.76,.34]][i]});
+    drawScene3({px:Math.min(W*.155,H*.070),sy:H*.735,dist:190,pitch:.50,z:118,dyn:B})}
   const c=CITY_BG.firenze.img,ok=c&&c.complete&&c.naturalWidth;
-  if(ok)coverCity(c,CITY_OVER);else if(islandBG.complete&&islandBG.naturalWidth)coverCity(islandBG,[0,1,0,1]);
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(94,178,235,.92)');g.addColorStop(.42,'rgba(150,212,245,.35)');g.addColorStop(.7,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(74,44,28,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  drawCloud((W*.2+t*9)%(W+160)-80,H*.33,.9);drawCloud((W*.85+t*6)%(W+160)-80,H*.44,.7);drawCloud((W*.5+t*12)%(W+160)-80,H*.07+ST,.55);
+  if(three)ctx.clearRect(0,0,W,H);else if(ok)coverCity(c,CITY_OVER);else if(islandBG.complete&&islandBG.naturalWidth)coverCity(islandBG,[0,1,0,1]);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,three?'rgba(70,160,230,.45)':'rgba(94,178,235,.92)');g.addColorStop(.42,three?'rgba(150,212,245,0)':'rgba(150,212,245,.35)');g.addColorStop(.7,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(74,44,28,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(!three){drawCloud((W*.2+t*9)%(W+160)-80,H*.33,.9);drawCloud((W*.85+t*6)%(W+160)-80,H*.44,.7);drawCloud((W*.5+t*12)%(W+160)-80,H*.07+ST,.55)}
   const fs=Math.min(68,W*.17),ly=ST+H*.115;
   const logo=(s,x,y,z,rot,col,rim)=>{ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.font=`${z}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
     ctx.lineWidth=z*.34;ctx.strokeStyle=rim;ctx.strokeText(s,0,z*.07);ctx.lineWidth=z*.22;ctx.strokeStyle='#fff';ctx.strokeText(s,0,0);const q=ctx.createLinearGradient(0,-z*.5,0,z*.5);q.addColorStop(0,col[0]);q.addColorStop(1,col[1]);ctx.fillStyle=q;ctx.fillText(s,0,0);ctx.restore()};
   logo('둥실둥실',W/2,ly+Math.sin(t*2)*3,fs*.72,-.04,['#ffb03b','#f47b2e'],'#a24a26');
   logo('낙하대',W/2,ly+fs*.98+Math.sin(t*2+.6)*3,fs*1.18,-.02,['#ff8a70','#e4503f'],'#8f3428');
-  if(bearParachuteRigArt.complete&&bearParachuteRigArt.naturalWidth){const asp=bearParachuteRigArt.naturalWidth/bearParachuteRigArt.naturalHeight,h=Math.min(H*.42,W*.95/asp),w=h*asp;ctx.save();ctx.translate(W/2+Math.sin(t*.9)*W*.03,H*.40+Math.sin(t*1.4)*8);ctx.rotate(Math.sin(t*.9)*.06);ctx.drawImage(bearParachuteRigArt,-w/2,-h*.28,w,h);ctx.restore()}
-  drawPlane((t*46)%(W*1.9)-W*.35,H*.35,1,.24);
+  if(!three&&bearParachuteRigArt.complete&&bearParachuteRigArt.naturalWidth){const asp=bearParachuteRigArt.naturalWidth/bearParachuteRigArt.naturalHeight,h=Math.min(H*.42,W*.95/asp),w=h*asp;ctx.save();ctx.translate(W/2+Math.sin(t*.9)*W*.03,H*.40+Math.sin(t*1.4)*8);ctx.rotate(Math.sin(t*.9)*.06);ctx.drawImage(bearParachuteRigArt,-w/2,-h*.28,w,h);ctx.restore()}
+  if(!three)drawPlane((t*46)%(W*1.9)-W*.35,H*.35,1,.24);
   const bw=Math.min(W*.68,290),k=1+Math.sin(t*3.2)*.018;
   ctx.save();ctx.translate(W/2,H-SB-122);ctx.scale(k,k);ctx.translate(-W/2,-(H-SB-122));
   button('start','시작하기',W/2-bw/2,H-SB-152,bw,62,'coral',goSelect,{size:25,r:24});ctx.restore();
@@ -1224,7 +1307,7 @@ function drawPause(){
 }
 
 function draw(){
-  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#6db8ff');sky.addColorStop(1,'#dff4ff');const three=W3D&&G.phase==='play';gv.style.visibility=three?'visible':'hidden';if(three)ctx.clearRect(0,0,W,H);else{ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)}
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#6db8ff');sky.addColorStop(1,'#dff4ff');const three=(W3D&&G.phase==='play')||((G.phase==='title'||G.phase==='closet')&&scene3());if(G.phase!=='play')gv.style.transform='translateX(-50%)';gv.style.visibility=three?'visible':'hidden';if(three)ctx.clearRect(0,0,W,H);else{ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)}
   btns=[];
   if(G.phase==='title'){drawTitle();return}
   if(G.phase==='select'){drawSelect();return}
@@ -1260,8 +1343,8 @@ function draw(){
     for(const s of stars)if(!s.got){const sy=s.y-camY;if(sy>-30&&sy<H+30)drawStar(s.x,sy+Math.sin(t*3+s.x)*3,12,t)}
     if(P.state==='fall'&&P.vy>450){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;for(let i=0;i<7;i++){const lx=(i*97+Math.floor(t*30)*53)%W,ly=((i*131-t*900)%H+H)%H;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx,ly+40);ctx.stroke()}}
   }
-  drawLandmarks();
-  drawSky(false);
+  drawLandmarks();drawFireworks();
+  drawSky(false);if(W3D)drawShipPin();
   if(HERO()){
     if(P.state==='landed')landFX(cx,P.result);else if(P.state!=='plane'){drawRush(cx,cy);if(P.state==='chute')drawReticle(cx,cy);}
   }else if(P.state==='plane'){

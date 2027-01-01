@@ -155,8 +155,8 @@ void main(){vec3 n=normalize(N),v=normalize(uCam-p),l=vec3(-.52,-.40,.755);if((K
       const up=nm(mv(nm(sub(kn,an)),[0,0,1],a.flat*.85)),x=nm(crs([-.25*s,1,.0001],up)),y=crs(up,x);add('foot',B(x,y,up,V(an,up,.04)))}
     return L}
   function scarf(h,a,cam){ // 목 뒤에서 바람을 따라 날리는 두 갈래
-    const o=at(a.root,[0,-.22,.80]),u=a.unit,t=h.t,sp=h.mode==='fall'?1:h.mode==='chute'?.55:.0;const cw=(r,u,f)=>nm(V(V([cam.R[0]*r,cam.R[1]*r,cam.R[2]*r],cam.U,u),cam.F,f)),w=h.mode==='fall'?cw(-.75-h.bank*.6,1,-.25):h.mode==='chute'?cw(-.9-h.bank*.7-h.wind*.4,.28,-.35):h.mode==='plane'?cw(-h.dir,.22,-.15):nm([-.25*h.dir,-.45,-.9]);
-    for(const s of[0,1]){const n=11,pts=[],L=(s?.95:1.25)*u,sd=nm(crs(w,cam.F)),amp=h.mode==='land'?.02:.10;for(let i=0;i<=n;i++){const k=i/n,ph=t*(h.mode==='land'?2:13)-k*5.2+s*1.9;let q=V(o,w,L*k);q=V(q,sd,u*((s?-.16:.14)*Math.min(1,k*2.5)+amp*Math.sin(ph)*k));q=V(q,cam.F,u*(amp*.9*Math.cos(ph*.8)*k-.10*k));if(h.mode==='land')q[2]=Math.max(.15*u,q[2]);pts.push(q)}
+    const o=at(a.root,[0,-.22,.80]),u=a.unit,t=h.t,sp=h.mode==='fall'?1:h.mode==='chute'?.55:.0;const cw=(r,u,f)=>nm(V(V([cam.R[0]*r,cam.R[1]*r,cam.R[2]*r],cam.U,u),cam.F,f)),w=h.mode==='fall'?cw(-.75-h.bank*.6,1,-.25):h.mode==='chute'?cw(-.9-h.bank*.7-h.wind*.4,.28,-.35):h.mode==='plane'?cw(-h.dir,.22,-.15):nm(V(at(a.rot,[-.35*h.dir,-.62,0]),[0,0,-.75]));
+    for(const s of[0,1]){const n=11,pts=[],L=(s?.95:1.25)*u*(h.mode==='land'?.62:1),sd=nm(crs(w,cam.F)),amp=h.mode==='land'?.02:.10;for(let i=0;i<=n;i++){const k=i/n,ph=t*(h.mode==='land'?2:13)-k*5.2+s*1.9;let q=V(o,w,L*k);q=V(q,sd,u*((s?-.16:.14)*Math.min(1,k*2.5)+amp*Math.sin(ph)*k));q=V(q,cam.F,u*(amp*.9*Math.cos(ph*.8)*k-.10*k));if(h.mode==='land')q[2]=Math.max(.15*u,q[2]);pts.push(q)}
       const nr=i=>{const d=nm(sub(pts[Math.min(n,i+1)],pts[Math.max(0,i-1)]));let m=nm(crs(d,sd));m=dot(m,cam.F)>0?m.map(x=>-x):m;return nm(V(m,d,.0))};const wd=i=>nm(V(V(sd,cam.F,.45*Math.sin(t*6-i*.55+s*2)),w,-.25*Math.sin(t*7-i*.5)));strip(pts,wd,k=>u*(.115+.03*k),5,nr)}
   }
   const H={};
