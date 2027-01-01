@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v69-globe">
+<meta name="game-build" content="v70-names">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -20,7 +20,7 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
 <script src="world3d.js?v=69"></script>
 <script src="hero3d.js?v=67"></script>
-<script src="sound.js?v=68"></script>
+<script src="sound.js?v=70"></script>
 <script>
 const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
@@ -30,23 +30,23 @@ const islandBG=new Image();islandBG.src='assets/background/island-map.webp';
 // 실제 지도(OpenStreetMap)로 만든 도시 배경. over=[왼쪽,오른쪽,위,아래]: 기본 화면(0~1) 바깥까지 그려 둔 범위.
 const CITY_OVER=[-.5,1.5,-.32,1.17];
 const CITY_BG={
-  firenze:{src:'assets/background/city-firenze.webp?v=53',credit:'지도 © OpenStreetMap contributors'},
-  zurich:{src:'assets/background/city-zurich.webp?v=53',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
+  sunset:{src:'assets/background/city-sunset.webp?v=53',credit:'지도 © OpenStreetMap contributors'},
+  laketown:{src:'assets/background/city-laketown.webp?v=53',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
 };
 function loadCity(key){const c=CITY_BG[key];if(c&&!c.img){c.img=new Image();c.img.onerror=()=>{c.img=null};c.img.src=c.src}return c}
 const bearStandArt=new Image();bearStandArt.src='assets/characters/bear-stand.webp';
 let canopyArt=new Image();canopyArt.src='assets/parachutes/canopy.webp';
 // 착지 지점 확대 그림: [파일, 왼쪽u, 오른쪽u, 위v, 아래v] (기본 지도 좌표)
 const CLOSE={
-  7:['signoria',.3229,.7271,.3783,.6826],8:['arno',.2479,.6521,.5879,.8922],9:['opera',.6979,1.1021,.5693,.8736],10:['lake',.2979,.7021,.6209,.9251],
+  7:['square',.3229,.7271,.3783,.6826],8:['river',.2479,.6521,.5879,.8922],9:['plaza',.6979,1.1021,.5693,.8736],10:['lake',.2979,.7021,.6209,.9251],
   1:['isle5',.3979,.8021,.4825,.7614],2:['isle6',.2779,.6821,.5625,.8414],3:['isle7',.1779,.5821,.4775,.7564],4:['isle8',.4179,.8221,.3575,.6364],5:['isle9',.5679,.9721,.4625,.7414],6:['isle10',.4379,.8421,.5725,.8514]
 };
 const closeImg={};
 function loadClose(id){const c=CLOSE[id];if(!c)return null;if(!closeImg[id]){const im=closeImg[id]=new Image();im.onerror=()=>{delete closeImg[id]};im.src=`assets/background/site-${c[0]}.webp?v=53`}return closeImg[id]}
 // 이름표: [이름, u, v(꼭대기 위치)]
 const LANDMARKS={
-  firenze:[['붉은 돔 성당',.775,.128],['높은 종탑',.567,.165],['팔각 성당',.458,.195],['시계탑 궁전',.621,.487],['가게가 늘어선 다리',.142,.715],['언덕 아래 성당',.183,.010]],
-  zurich:[['쌍둥이 탑 성당',.504,.292],['초록 지붕 성당',.154,.310],['큰 시계 교회',.071,.187],['오페라 극장',.963,.835]],
+  sunset:[],
+  laketown:[],
   island:[['풍차',.66,.285],['등대',.865,.195],['꽃마을 교회',.225,.385]]
 };
 let W,H,DPR,ST=0,SB=0;
@@ -86,14 +86,14 @@ const STAGE_PLAN=[
   {name:'풍차 아래 들판',icon:'🌾',kind:'ground',x:.52,depth:110,mapU:0.62,mapV:0.535,targetW:29,wind:.95,dropAlt:1100,flareMin:28,flareMax:64,focus:'풍차 아래 · 앞뒤 거리를 맞춰요'},
   {name:'바닷가 들판',icon:'🌊',kind:'ground',x:.67,depth:-125,mapU:0.77,mapV:0.64,targetW:28,wind:1.08,dropAlt:850,flareMin:30,flareMax:62,focus:'바닷가 · 옆바람을 조심해요'},
   {name:'돌풍 부는 들판',icon:'💨',kind:'ground',x:.37,depth:150,mapU:0.64,mapV:0.75,targetW:28,wind:1.20,dropAlt:1200,flareMin:34,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 속 들판 · 바람과 앞뒤 위치를 맞춰요'},
-  {name:'오래된 광장',icon:'⛲',city:'firenze',kind:'ground',x:.50,depth:90,mapU:0.525,mapV:0.569,targetW:30,wind:.90,dropAlt:1200,flareMin:28,flareMax:64,focus:'붉은 지붕 사이 광장에 내려요'},
-  {name:'노을빛 강',icon:'🌇',city:'firenze',kind:'buoy',x:.50,depth:-90,mapU:0.45,mapV:0.786,targetW:30,moveAmp:.05,moveRate:.8,wind:1.0,dropAlt:1050,flareMin:30,flareMax:62,focus:'강물 위 움직이는 부표를 노려요'},
-  {name:'호숫가 광장',icon:'🎭',city:'zurich',kind:'ground',x:.55,depth:120,mapU:0.9,mapV:0.768,targetW:29,wind:1.05,dropAlt:1200,flareMin:30,flareMax:62,focus:'호수 바로 옆 광장에 내려요'},
-  {name:'밤바람 부는 호수',icon:'🌙',city:'zurich',kind:'buoy',x:.48,depth:-120,mapU:0.5,mapV:0.819,targetW:28,moveAmp:.08,moveRate:.9,wind:1.15,dropAlt:1200,flareMin:32,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 속 호수 부표를 노려요'}
+  {name:'오래된 광장',icon:'⛲',city:'sunset',kind:'ground',x:.50,depth:90,mapU:0.525,mapV:0.569,targetW:30,wind:.90,dropAlt:1200,flareMin:28,flareMax:64,focus:'붉은 지붕 사이 광장에 내려요'},
+  {name:'노을빛 강',icon:'🌇',city:'sunset',kind:'buoy',x:.50,depth:-90,mapU:0.45,mapV:0.786,targetW:30,moveAmp:.05,moveRate:.8,wind:1.0,dropAlt:1050,flareMin:30,flareMax:62,focus:'강물 위 움직이는 부표를 노려요'},
+  {name:'호숫가 광장',icon:'🎭',city:'laketown',kind:'ground',x:.55,depth:120,mapU:0.9,mapV:0.768,targetW:29,wind:1.05,dropAlt:1200,flareMin:30,flareMax:62,focus:'호수 바로 옆 광장에 내려요'},
+  {name:'밤바람 부는 호수',icon:'🌙',city:'laketown',kind:'buoy',x:.48,depth:-120,mapU:0.5,mapV:0.819,targetW:28,moveAmp:.08,moveRate:.9,wind:1.15,dropAlt:1200,flareMin:32,flareMax:60,gusts:true,weather:'wind',focus:'돌풍 속 호수 부표를 노려요'}
 ];
 // 도시 스테이지를 앞으로 옮긴다. id는 원래 번호라서 기존 최고 기록이 그대로 이어진다.
 STAGE_PLAN.forEach((v,i)=>v.id=i+1);STAGE_PLAN.push(...STAGE_PLAN.splice(0,6));
-loadCity('firenze'); // 첫 화면에서 미리 받아 둔다
+loadCity('sunset'); // 첫 화면에서 미리 받아 둔다
 function getStageSite(stage){return {...STAGE_PLAN[clamp(stage-1,0,STAGE_PLAN.length-1)]}}
 const WEATHERS=[
   {name:'맑음',icon:'☀',wind:0.9,fall:1,dive:0.96,flare:1,open:0.96,gust:0.72,kind:'clear'},
@@ -122,7 +122,7 @@ function soundTick(){
   if(!AC)return;const play=G.phase==='play'&&P,st=play?P.state:'',a={};
   let base={crowd:.22,birds:.8},k=1;if(play){base=AMB[site.id]||isleAmb;k=st==='landed'?.9:st==='plane'?0:Math.pow(1-smooth(20,520,alt(P.y)),1.4)*.9}for(const q in base)a[q]=base[q]*k;
   if(play&&P.landT>1.4)for(const q in a)a[q]*=.75;
-  Sound.tick({mood:!play?'title':st==='plane'||st==='landed'?'land':P.fev>0?'fever':st,place:play?(site.city||'isle'):'firenze',night:!!play&&(site.id===10||site.id===14),paused:G.paused,tense:st==='fall'&&alt(P.y)<dangerThreshold()+90,amb:a});
+  Sound.tick({mood:!play?'title':st==='plane'||st==='landed'?'land':P.fev>0?'fever':st,place:play?(site.city||'isle'):'sunset',night:!!play&&(site.id===10||site.id===14),paused:G.paused,tense:st==='fall'&&alt(P.y)<dangerThreshold()+90,amb:a});
 }
 function windSound(){
   if(!WIND)return;const on=G.phase==='play'&&!G.paused&&!document.hidden&&P;
@@ -761,35 +761,35 @@ const MAP_W=480,MAP_L=1670/941*MAP_W/.72,ALT_M=.21,A3='assets/world/';
 World3D.init(gv);if(new URLSearchParams(location.search).has('flat'))World3D.ok=false;
 // 도전 코스: 건물 높이를 알아야 하므로 3D가 되는 기기에서만 열린다.
 if(World3D.ok){const at=(x,y)=>({mapU:.5+x/MAP_W,mapV:.5-y/MAP_L});STAGE_PLAN.push(
-  {id:11,name:'좁은 돌다리',icon:'🌉',city:'firenze',hard:true,kind:'ground',pad:'ringpad',x:.50,depth:70,...at(282,-479),targetW:15,wind:1.05,dropAlt:1150,flareMin:30,flareMax:62,focus:'폭 좁은 다리 위 · 빗나가면 강물에 풍덩'},
+  {id:11,name:'좁은 돌다리',icon:'🌉',city:'sunset',hard:true,kind:'ground',pad:'ringpad',x:.50,depth:70,...at(282,-479),targetW:15,wind:1.05,dropAlt:1150,flareMin:30,flareMax:62,focus:'폭 좁은 다리 위 · 빗나가면 강물에 풍덩'},
   {id:12,name:'등대 꼭대기',icon:'🗼',hard:true,kind:'ground',pad:'pad',x:.52,depth:-80,...at(174,268),targetW:20,wind:1.15,dropAlt:1150,flareMin:30,flareMax:62,focus:'바닷바람 속 등대 꼭대기에 사뿐히'},
-  {id:13,name:'종탑 꼭대기',icon:'🔔',city:'firenze',hard:true,kind:'ground',pad:'pad',x:.48,depth:90,...at(32,260),targetW:19,wind:1.0,dropAlt:1150,flareMin:30,flareMax:62,focus:'아찔한 종탑 위 · 지나치면 아래로 쑥!'},
-  {id:14,name:'달리는 유람선',icon:'🛳️',city:'zurich',hard:true,kind:'buoy',x:.50,depth:-60,...at(10,-430),targetW:24,wind:1.1,dropAlt:1200,flareMin:30,flareMax:62,focus:'밤 호수를 달리는 유람선 갑판에 내려요'},
-  {id:15,name:'떠다니는 열기구',icon:'🎈',city:'firenze',hard:true,kind:'ground',pad:'pad',air:64,moves:true,moveAmp:.15,moveRate:.5,x:.50,depth:40,...at(0,30),targetW:20,wind:1.0,dropAlt:1100,flareMin:30,flareMax:62,focus:'둥둥 떠다니는 열기구 위에 내려요'},
-  {id:16,name:'달리는 전차 지붕',icon:'🚋',city:'zurich',hard:true,kind:'ground',x:.50,depth:50,...at(-43,-224),targetW:20,wind:1.0,dropAlt:1150,flareMin:30,flareMax:62,miss:'전차를 놓쳤어요',tz:10.9,focus:'다리 위를 오가는 전차 지붕에 내려요'},
-  {id:17,name:'쌍둥이 탑 꼭대기',icon:'🏰',city:'zurich',hard:true,kind:'ground',pad:'pad',x:.50,depth:-40,...at(1,130),targetW:19,wind:1.1,dropAlt:1150,flareMin:30,flareMax:62,focus:'두 탑 위에 얹은 아찔한 발판에 내려요'})}
+  {id:13,name:'종탑 꼭대기',icon:'🔔',city:'sunset',hard:true,kind:'ground',pad:'pad',x:.48,depth:90,...at(32,260),targetW:19,wind:1.0,dropAlt:1150,flareMin:30,flareMax:62,focus:'아찔한 종탑 위 · 지나치면 아래로 쑥!'},
+  {id:14,name:'달리는 유람선',icon:'🛳️',city:'laketown',hard:true,kind:'buoy',x:.50,depth:-60,...at(10,-430),targetW:24,wind:1.1,dropAlt:1200,flareMin:30,flareMax:62,focus:'밤 호수를 달리는 유람선 갑판에 내려요'},
+  {id:15,name:'떠다니는 열기구',icon:'🎈',city:'sunset',hard:true,kind:'ground',pad:'pad',air:64,moves:true,moveAmp:.15,moveRate:.5,x:.50,depth:40,...at(0,30),targetW:20,wind:1.0,dropAlt:1100,flareMin:30,flareMax:62,focus:'둥둥 떠다니는 열기구 위에 내려요'},
+  {id:16,name:'달리는 전차 지붕',icon:'🚋',city:'laketown',hard:true,kind:'ground',x:.50,depth:50,...at(-43,-224),targetW:20,wind:1.0,dropAlt:1150,flareMin:30,flareMax:62,miss:'전차를 놓쳤어요',tz:10.9,focus:'다리 위를 오가는 전차 지붕에 내려요'},
+  {id:17,name:'쌍둥이 탑 꼭대기',icon:'🏰',city:'laketown',hard:true,kind:'ground',pad:'pad',x:.50,depth:-40,...at(1,130),targetW:19,wind:1.1,dropAlt:1150,flareMin:30,flareMax:62,focus:'두 탑 위에 얹은 아찔한 발판에 내려요'})}
 // ---------- 세계 여행: 한 곳에 다섯 판, 마지막은 가장 아찔한 곳 ----------
 const REGIONS=[
   {key:'pt',name:'포르투갈의 어느 섬마을',short:'바람의 섬',lat:38.5,lon:-27,need:0,ids:[1,3,4,6,12],col:'#6dbb52'},
-  {key:'it',name:'이탈리아의 어느 오래된 도시',short:'노을 도시',city:'firenze',lat:40.5,lon:15.5,need:4,ids:[7,8,11,15,13],col:'#e8895a'},
-  {key:'ch',name:'스위스의 어느 호수 도시',short:'호수 도시',city:'zurich',lat:49.5,lon:5,need:12,ids:[9,10,16,17,14],col:'#4aa7dc'}
+  {key:'it',name:'이탈리아의 어느 오래된 도시',short:'노을 도시',city:'sunset',lat:40.5,lon:15.5,need:4,ids:[7,8,11,15,13],col:'#e8895a'},
+  {key:'ch',name:'스위스의 어느 호수 도시',short:'호수 도시',city:'laketown',lat:49.5,lon:5,need:12,ids:[9,10,16,17,14],col:'#4aa7dc'}
 ];
 // 아직 길을 닦는 중인 곳
 const SOON=[{name:'영국의 어느 시골 마을',lat:55,lon:-4},{name:'한국의 어느 바닷가 마을',lat:36,lon:128},{name:'이집트의 어느 사막 마을',lat:25,lon:31},{name:'미국의 어느 붉은 협곡',lat:37,lon:-111},{name:'페루의 어느 산꼭대기 마을',lat:-12,lon:-74},{name:'호주의 어느 산호 바닷가',lat:-19,lon:145}].map((v,i)=>({...v,soon:true,key:'s'+i}));
 {const by=Object.fromEntries(STAGE_PLAN.map(v=>[v.id,v]));STAGE_PLAN.length=0;for(const R of REGIONS){R.from=STAGE_PLAN.length+1;for(const i of R.ids)if(by[i]){by[i].region=R;STAGE_PLAN.push(by[i])}R.to=STAGE_PLAN.length}}
 const DESTS=[...REGIONS,...SOON];
 World3D.scale=Math.min(window.devicePixelRatio||1,1.75);
-const CLOSE3={7:['signoria',-85,144,193.96,359.97],8:['arno',-121,-104,193.96,359.97],9:['opera',95,-82,193.96,359.97],10:['lake',-97,-143,193.96,359.97],1:['isle5',-49,20.7,194,330],2:['isle6',-106.6,-74,194,330],3:['isle7',-154.6,26.6,194,330],4:['isle8',-39.4,168.6,194,330],5:['isle9',32.6,44.4,194,330],6:['isle10',-29.8,-85.8,194,330]};
+const CLOSE3={7:['square',-85,144,193.96,359.97],8:['river',-121,-104,193.96,359.97],9:['plaza',95,-82,193.96,359.97],10:['lake',-97,-143,193.96,359.97],1:['isle5',-49,20.7,194,330],2:['isle6',-106.6,-74,194,330],3:['isle7',-154.6,26.6,194,330],4:['isle8',-39.4,168.6,194,330],5:['isle9',32.6,44.4,194,330],6:['isle10',-29.8,-85.8,194,330]};
 // 단계별 시간대: tint=전체 색조, fog=하늘색, night=창문 불빛
 const MOOD={17:{tint:[1.08,.93,.82],fog:[1,.85,.74],night:.25},11:{tint:[1.05,.97,.88],fog:[.98,.90,.80],night:0},13:{tint:[1.10,.92,.78],fog:[1,.82,.68],night:.35},14:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},15:{tint:[1.05,.96,.95],fog:[1,.88,.86],night:0},8:{tint:[1.09,.93,.80],fog:[1,.835,.70],night:.35},10:{tint:[.60,.64,.90],fog:[.50,.50,.74],night:1},3:{tint:[1.09,.95,.80],fog:[1,.87,.74],night:0},6:{tint:[.86,.90,1],fog:[.74,.80,.88],night:0},5:{tint:[1.02,1,.97],fog:[.95,.95,.94],night:0}};
 const LAND3={
-  firenze:[['붉은 돔 성당',132,292,150],['높은 종탑',32,260,134],['팔각 성당',-20,295,58],['시계탑 궁전',58,-140,142],['가게가 늘어선 다리',-172,-282,30],['언덕 아래 성당',-152,505,80]],
-  zurich:[['쌍둥이 탑 성당',1,130,112],['초록 지붕 성당',-166,97,133],['큰 시계 교회',-206,247,128],['오페라 극장',222,-452,64]],
+  sunset:[],
+  laketown:[],
   island:[['풍차',73,157,72],['등대',174,268,64],['꽃마을 교회',-127,48,78]]
 };
 function world(st){
   const key=st.city||'isle',c=CLOSE3[st.id];
-  return {key,mesh:`${A3}city-${key}.bin?v=57`,base:`${A3}${key}.webp?v=57`,mirror:true,close:c?[`${A3}${c[0]}.webp?v=57`,...c.slice(1)]:null,clockY:key==='firenze'?[-140]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.86,.94,.98]:[.84,.92,.975],fogR:key==='isle'?[900,5200]:[700,4200],sea:key==='firenze'?[.25,.42,.35]:key==='zurich'?[.07,.36,.44]:[.03,.38,.50],hills:key==='firenze'?1:key==='zurich'?2:0,...(MOOD[st.id]||{})};
+  return {key,mesh:`${A3}city-${key}.bin?v=57`,base:`${A3}${key}.webp?v=57`,mirror:true,close:c?[`${A3}${c[0]}.webp?v=57`,...c.slice(1)]:null,clockY:key==='sunset'?[-140]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.86,.94,.98]:[.84,.92,.975],fogR:key==='isle'?[900,5200]:[700,4200],sea:key==='sunset'?[.25,.42,.35]:key==='laketown'?[.07,.36,.44]:[.03,.38,.50],hills:key==='sunset'?1:key==='laketown'?2:0,...(MOOD[st.id]||{})};
 }
 let W3D=null; // 지금 단계가 3D로 그려지면 그 세계
 // 내린 자리가 정말 물인지 바닥 그림의 색으로 확인한다. 아직 모르면 null.
@@ -848,7 +848,7 @@ const mix2=(a,b,k)=>a+(b-a)*k;
 function cam3(){
   const h=clamp(alt3(P.y)/MAXALT,0,1),n=1-h,e=Math.pow(h,.72),p=toWorld(P.x,P.y,P.depth);
   const land=P.state==='landed'?easeOut(clamp(P.landT/1.2,0,1)):0;
-  // 시뇨리아 광장은 앞쪽 회랑 지붕이 가리지 않게 조금 더 내려다본다.
+  // 오래된 광장은 앞쪽 회랑 지붕이 가리지 않게 조금 더 내려다본다.
   const loggia=site.id===7?(P.state==='landed'?1:P.state==='chute'?smooth(260,20,alt3(P.y)):0):0;
   const fin=P.state==='chute'?smooth(70,0,alt3(P.y)):P.state==='landed'?1:0;
   const a0=(24+31*e-3*fin-1*land+9*loggia)*Math.PI/180;camPitch=clearPitch(p,a0,Math.min(.05,Math.max(0,t-(P.ct??t))));P.ct=t;
@@ -1014,7 +1014,7 @@ function drawFireworks(){
     for(const [x,y,z,ci] of f.p){const p=World3D.project(f.x+x*R,f.y+y*R,f.z+z*R-g),q=World3D.project(f.x+x*R0,f.y+y*R0,f.z+z*R0-g*.8),tw=f.t>.8?.45+.55*Math.sin(f.t*40+x*90):1;ctx.globalAlpha=a*Math.max(0,tw);ctx.strokeStyle=`rgb(${f.c[ci]})`;ctx.lineWidth=clamp(p.k*1.1,1.2,4.2)*(.5+.5*a);ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke()}}
   ctx.restore();
 }
-// 움직이는 보너스 표적: 아르노강 조각배, 취리히 호수 유람선
+// 움직이는 보너스 표적: 강의 조각배, 호수 유람선
 const SHIPS={
   8:{k:'skiff',name:'조각배',dx:96,dy:-57,dir:[.863,-.505],amp:30,rate:.42,s:1.15,len:12.5,wid:5.6,ox:0,r:5.2,deck:2.5,mult:1.5},
   9:{k:'ferry',name:'유람선',dx:-172,dy:-66,dir:[.36,-.933],amp:40,rate:.30,s:1,len:32,wid:9.2,ox:3,r:8.4,deck:6.8,mult:2,horn:true}
@@ -1382,7 +1382,7 @@ function drawScene3(o){ // o:{px:곰 한 칸 크기, sy:곰 발 높이, dist, pi
 function drawTitle(){
   const three=scene3();if(three){const B=[];for(let i=0;i<5;i++){const a=t*.2+i*1.3;B.push({k:'dove',x:-60+((t*9+i*17)%260)-60,y:130+i*13+Math.sin(a)*10,z:112+Math.sin(a*2+i)*5,s:3.4,r:.15,flap:Math.sin(t*12+i)*.8+.1})}for(let i=0;i<3;i++)B.push({k:'balloon',x:-170+i*165+Math.sin(t*.2+i)*8,y:330+i*60,z:105+i*24+Math.sin(t*.6+i)*4,s:10,r:t*.05+i,t:[[1,.55,.42],[.42,.74,.55],[.98,.76,.34]][i]});
     drawScene3({px:Math.min(W*.155,H*.070),sy:H*.735,dist:190,pitch:.50,z:118,dyn:B})}
-  const c=CITY_BG.firenze.img,ok=c&&c.complete&&c.naturalWidth;
+  const c=CITY_BG.sunset.img,ok=c&&c.complete&&c.naturalWidth;
   if(three)ctx.clearRect(0,0,W,H);else if(ok)coverCity(c,CITY_OVER);else if(islandBG.complete&&islandBG.naturalWidth)coverCity(islandBG,[0,1,0,1]);
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,three?'rgba(70,160,230,.45)':'rgba(94,178,235,.92)');g.addColorStop(.42,three?'rgba(150,212,245,0)':'rgba(150,212,245,.35)');g.addColorStop(.7,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(74,44,28,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   if(!three){drawCloud((W*.2+t*9)%(W+160)-80,H*.33,.9);drawCloud((W*.85+t*6)%(W+160)-80,H*.44,.7);drawCloud((W*.5+t*12)%(W+160)-80,H*.07+ST,.55)}
@@ -1400,7 +1400,7 @@ function drawTitle(){
   button('music0','',W-104,ST+12,42,40,'cream',toggleMusic,{icon:musicOff()?'noteoff':'note',r:14,is:11});
   button('closet0','',W-56,ST+62,42,40,'cream',goCloset,{r:14});chuteIcon(W-35,ST+81,CHUTES.some(c=>c.need>(SAVE.seen||0)&&c.need<=totalStars())||!!SAVE.palNew);
   if(totalStars()){const w=104;panel(W/2-w/2,H-SB-74,w,32,16);starShape(W/2-28,H-SB-58,8,true);txt(`${totalStars()} / ${STAGE_PLAN.length*3}`,W/2+12,H-SB-57,15,INK,'center',false)}
-  if(ok)txt(CITY_BG.firenze.credit,W/2,H-SB-14,9,'#fff');
+  if(ok)txt(CITY_BG.sunset.credit,W/2,H-SB-14,9,'#fff');
 }
 // ---------- 지구본: 돌려서 여행지를 고른다 ----------
 const DEG=Math.PI/180,GB={i:null,lon:-27*DEG,lat:22*DEG,vx:0,vy:0,drag:false,moved:0,z:1,dive:null,free:0};
