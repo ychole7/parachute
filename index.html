@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v63-real-city">
+<meta name="game-build" content="v64-bear3d">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -18,7 +18,8 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 </head>
 <body>
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
-<script src="world3d.js?v=63"></script>
+<script src="world3d.js?v=64"></script>
+<script src="hero3d.js?v=64"></script>
 <script>
 const gv=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let bearParachuteRigArt=new Image();bearParachuteRigArt.src='assets/characters/bear-parachute-rig.webp';
@@ -216,7 +217,7 @@ function updateFever(dt){
 }
 const RB7=['#ff5d6c','#ff9a3c','#ffd93d','#5fd37a','#4db7ff','#a678f0'];
 function drawFeverTrail(cx,cy){
-  if(!(P.fev>0))return;const a=Math.min(1,P.fev*1.5)*Math.min(1,(6.5-P.fev)*5),bw=W*.034*(P.big||1);ctx.save();ctx.globalAlpha=.88*a;ctx.lineCap='round';ctx.lineWidth=bw+1.5;
+  if(!(P.fev>0)||HERO())return;const a=Math.min(1,P.fev*1.5)*Math.min(1,(6.5-P.fev)*5),bw=W*.034*(P.big||1);ctx.save();ctx.globalAlpha=.88*a;ctx.lineCap='round';ctx.lineWidth=bw+1.5;
   RB7.forEach((c,i)=>{const o=(i-2.5)*bw;ctx.strokeStyle=c;ctx.beginPath();for(let k=0;k<=12;k++){const y=cy-k/12*(cy+30),x=cx+o*(1-k*.02)+Math.sin(t*9-k*.75)*k*2.1-P.vx*.0016*k*k;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()});
   for(let i=0;i<9;i++){const k=(t*1.3+i/9)%1;ctx.globalAlpha=a*(1-k);drawStar(cx+Math.sin(i*2.4+t*2)*W*.17,cy-k*H*.34,6+3*(i%3),t*4+i)}ctx.restore();
 }
@@ -535,7 +536,7 @@ function drawLandmarks(){
   const {left,top,mw,mh,gy}=mapView0||{},used=[];
   for(const [name,u,v,hz] of (W3D?LAND3:LANDMARKS)[site.city||'island']){
     const z=W3D?World3D.project(u,v,hz):persp(left+u*mw,top+v*mh,gy),x=z.x,y=z.y,w=textW(name,12)+20;
-    if(y<ST+104||y>H*.72||x<10||x>W-12)continue;
+    if(y<ST+104||y>H*.72||x<10||x>W-12)continue;if(HERO()&&Math.abs(x-W/2)<W*.24+w*.3&&y>H*(P.state==='chute'?.16:.24)&&y<H*.56)continue;
     const tx=clamp(x,w/2+6,W-w/2-(P.state==='plane'?6:44)),bx=[tx-w/2,y-34,w,23];if(used.some(q=>bx[0]<q[0]+q[2]+4&&q[0]<bx[0]+bx[2]+4&&bx[1]<q[1]+q[3]+3&&q[1]<bx[1]+bx[3]+3))continue;used.push(bx);
     ctx.save();ctx.globalAlpha=a*.96;ctx.beginPath();ctx.moveTo(x-5,y-13);ctx.lineTo(x+5,y-13);ctx.lineTo(x,y-5);ctx.closePath();ctx.fillStyle='#5a3a2a';ctx.fill();
     rr(...bx,11.5);ctx.fillStyle='#5a3a2a';ctx.fill();txt(name,tx,y-22,12,'#ffe9c4','center',false);ctx.restore();
@@ -641,6 +642,13 @@ function drawLanded(cx,r){
   if(!r.safe)for(let i=0;i<3;i++){const a=t*4+i*2.1;starShape(cx+Math.cos(a)*bw*.42,base-bh*1.02+Math.sin(a)*bw*.12,6,true)}
   return true;
 }
+// 3D 곰이 내릴 때의 먼지·물보라·어지러운 별
+function landFX(cx,r){
+  const T=P.landT,q=mapProject(P.x,GROUND-22,P.depth),y=q.y,R=W*.24*(P.big||1),w=site.kind==='buoy',k=T/.8;
+  if(k<1){ctx.save();const n=w?20:16;for(let i=0;i<n;i++){const a=i/n*6.283+.3*Math.sin(i*5),d=12+R*easeOut(k)*(1+.25*Math.sin(i*7)),z=(4+4*Math.sin(i*3.1)**2)*(1+k*1.4);ctx.globalAlpha=(1-k)*.55;ell(cx+Math.cos(a)*d,y+Math.sin(a)*d*.5-12*k,z,z*.8,w?'#e9fbff':site.city?'#e9dcc2':'#d8e4ae')}ctx.restore()}
+  if(w&&r.acc===0){ctx.save();ctx.strokeStyle='#fff';for(let i=0;i<3;i++){const g=(T*.6+i/3)%1;ctx.globalAlpha=(1-g)*.7;ctx.lineWidth=2.4*(1-g)+.6;ctx.beginPath();ctx.ellipse(cx,y,34+g*52,(34+g*52)*.5,0,0,7);ctx.stroke()}ctx.restore()}
+  if(!r.safe&&T>1.2)for(let i=0;i<3;i++){const a=t*4+i*2.1;starShape(cx+Math.cos(a)*36,y-W*.245+Math.sin(a)*10,6.5,true)}
+}
 // 자유낙하: 아래 한 점에서 퍼져 나오는 속도선
 function drawRush(cx,cy){ // 그리는 동안 바람 소리도 함께 커진다
   const v=P.state==='fall'?clamp((P.vy-160)/(FALLV-160),0,1):P.state==='chute'?clamp(1-P.chute*2.2,0,1)*.8:0;if(v<=0)return;
@@ -663,7 +671,7 @@ function drawBlossom(cx,cy,rigH,asp){
 function drawReticle(cx,cy){
   const a=alt(P.y);if(a>380||a<2||P.chute<.9)return;const pace=glidePace(),gx=P.x+P.vx*.32*pace,gz=P.depth+P.vz*.32*pace,q=mapProject(gx,GROUND-22,gz),z=zoneAt(gx,gz),col=['#ffffff','#ffc23c','#a6e05a','#35d07f'][z];P.zone=z;
   const cam=islandCamera(),r=Math.max(9,target.w*.23*q.scale*cam.drawW/W),k=clamp((380-a)/80,0,1),pu=z===3?1+Math.sin(t*16)*.06:1;
-  ctx.save();ctx.globalAlpha=.55*k;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([2,8]);ctx.lineCap='round';ctx.lineDashOffset=-t*30;if(q.y>cy+46){ctx.beginPath();ctx.moveTo(cx,cy+40);ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.setLineDash([]);
+  ctx.save();ctx.globalAlpha=.55*k;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([2,8]);ctx.lineCap='round';ctx.lineDashOffset=-t*30;if(q.y>cy+46){ctx.beginPath();ctx.moveTo(cx,cy+(HERO()?14:40));ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.setLineDash([]);
   ctx.globalAlpha=k;ctx.translate(q.x,q.y);ctx.scale(pu,pu*(W3D?.74:TILT));for(const [c,w] of[['rgba(60,38,28,.55)',7],[col,4]]){ctx.strokeStyle=c;ctx.lineWidth=w;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(0,0,r,i*Math.PI/2+.28+t*(z===3?0:.5),i*Math.PI/2+1.29+t*(z===3?0:.5));ctx.stroke()}}
   ell(0,0,3.2,3.2,col,'rgba(60,38,28,.6)');ctx.restore();
 }
@@ -720,6 +728,19 @@ function world(st){
 let W3D=null; // 지금 단계가 3D로 그려지면 그 세계
 const alt3=y=>Math.max(0,surfToAlt(GROUND-22-y));
 function toWorld(x,y,depth){return [((site.mapU-.5)+(x-target.baseX)/W)*MAP_W,(.5-site.mapV-((depth||0)-target.depth)*DEPTH_V)*MAP_L,alt3(y)*ALT_M]}
+let camPitch=.5;
+const HERO=()=>!!(W3D&&World3D.hero);
+// 3D 곰에게 지금 상태를 넘긴다. 크기는 화면 기준(px)이라 높이와 상관없이 같게 보인다.
+function heroState(pos){
+  const r=P.result,land=P.state==='landed',dir=(wind?.v||1)>0?1:-1,b=P.big||1,T=land?P.landT:P.air,fall=P.state==='fall',plane3=P.state==='plane';
+  const uF=mix2(W*.073,W*.150,smooth(0,.5,P.air)),uC=Math.min(W*.84,H*.43)*.72*.196,u=(plane3?W*.073:fall?uF:P.state==='chute'?mix2(W*.150,uC,smooth(0,.7,P.chute)):uC*1.02)*b;
+  let hop=0;if(land&&!r.safe){const q=clamp(T/1.26,0,1)*3,i=Math.floor(q),f=q-i;hop=4*f*(1-f)*1.7*Math.pow(.55,i)}
+  const k=World3D.cam().f/Math.max(4,World3D.depth(...pos)),c=World3D.cam(),j=(land?0:FX.jerk)/k,p=pos.map((v,i)=>v-c.U[i]*j);
+  let pl=null;if(plane3)pl={x:0,y:W*.03,s:1.3,back:0,dir:Math.sign(plane.vx)||1};else if(fall&&T<1.5){const d=P.jumpDir;pl={x:d*(30*T+150*T*T),y:20*T+70*T+170*T*T,s:1.3*(W*.073/uF)*(1+T*.34),back:1.2*Math.min(1,T*3),dir:d,up:.16*Math.min(1,T*2)}}
+  const near=clamp(1-alt3(P.y)/520,0,1);
+  return{id:P,mode:land?'land':P.state,t,T,pos:p,unit:u,pitch:camPitch,bank:P.bank,swing:P.swing,spin:P.spin*Math.sin(t*25)*.4,chute:P.chute,flare:P.flare,flip:P.flip,near:smooth(120,15,alt3(P.y)),wind:(wind?.current||0)/90,vx:P.vx,big:b,wing:(gear?.wing||1)/(MOD?.id==='big'?1.38:1),design:myChute().id,plane:pl,dir:plane3?pl.dir:dir,win:land&&r.safe&&r.acc>0&&r.late!==1,safe:land?r.safe:true,hop,impact:P.impact||0,wet:land&&site.kind==='buoy'&&r.acc===0,fever:!land&&P.fev>0?Math.min(1,P.fev*1.5)*Math.min(1,(6.5-P.fev)*5):0,glow:P.fev>0&&!land?.06+.05*Math.sin(t*12):0,shadow:plane3?0:land?.42:.40*Math.pow(near,1.6)};
+}
+const mix2=(a,b,k)=>a+(b-a)*k;
 // 높이서는 거의 내려다보고, 내려올수록 카메라가 눕고 가까워진다.
 function cam3(){
   const h=clamp(alt3(P.y)/MAXALT,0,1),n=1-h,e=Math.pow(h,.72),p=toWorld(P.x,P.y,P.depth);
@@ -727,13 +748,15 @@ function cam3(){
   // 시뇨리아 광장은 앞쪽 회랑 지붕이 가리지 않게 조금 더 내려다본다.
   const loggia=site.id===7?(P.state==='landed'?1:P.state==='chute'?smooth(260,20,alt3(P.y)):0):0;
   const fin=P.state==='chute'?smooth(70,0,alt3(P.y)):P.state==='landed'?1:0;
-  World3D.setCam({x:p[0],y:p[1],z:p[2],roll:FX.roll,fk:FX.fk*(.90-.14*h),dist:(118+212*h)*(1-.10*fin-.10*land)*(1-.14*loggia),pitch:(24+31*e-3*fin-1*land+9*loggia)*Math.PI/180,sy:H*(.35+.045*n+.275*Math.pow(n,1.65)),W,H});
+  World3D.setCam({x:p[0],y:p[1],z:p[2],roll:FX.roll,fk:FX.fk*(.90-.14*h),dist:(118+212*h)*(1-.10*fin-.10*land)*(1-.14*loggia),pitch:camPitch=(24+31*e-3*fin-1*land+9*loggia)*Math.PI/180,sy:H*(.35+.045*n+.275*Math.pow(n,1.65)),W,H});
 }
 // 새·열기구·선물을 3D 세계에 놓는다.
 // 아래에서 올라오는 게 잘 보이도록 높이 차이를 과장한다(부딪히는 순간의 높이는 그대로).
 function skyWorld(e){const w=toWorld(e.x,e.y,e.depth),z=alt3(P.y)*ALT_M,d=w[2]-z;w[2]=Math.max(e.k==='bird'?16:28,z+d*(d<0?3.4:1.7));return w}
+const WHITE3=[1,1,1];
 function sky3(){
   const o=[];
+  if(World3D.hero&&P.state!=='landed')for(const q of stars){if(q.got||q.y<P.y+4)continue;const w=toWorld(q.x,q.y,q.depth);o.push({k:'star',x:w[0],y:w[1],z:w[2]+Math.sin(t*3+q.x)*1.2,s:12*MAP_W/W*.72,r:Math.sin(t*2.4+q.y*.02)*.7,t:WHITE3})}
   for(const e of sky){
     if(!e.on||e.done||e.k==='lift'||(e.k==='gift'&&e.got))continue;
     const [x,y,z]=skyWorld(e),g=clamp(e.t*2.5,0,1);
@@ -750,8 +773,8 @@ function draw3(){
   const p=toWorld(P.x,P.y,P.depth),tg=toWorld(target.x,GROUND-22,target.depth),h=alt3(P.y)/MAXALT,near=clamp(1-alt3(P.y)/520,0,1),z=p[2],air=P.state==='chute'||P.state==='fall';
   const water=site.kind==='buoy',landed=P.state==='landed';
   World3D.render(W3D,{site:[((site.mapU-.5))*MAP_W,(.5-site.mapV)*MAP_L,site.id],t,h,target:[tg[0],tg[1],target.w/2/W*MAP_W,1],water,clockY:W3D.clockY,
-    dyn:sky3(),wind:clamp(Math.abs(wind?.current||wind?.v||0)/90,0,1),cheer:landed&&P.result.rating>0?1.5:0,
-    shadow:[p[0]+z*.62,p[1]+z*.48,P.state==='chute'?9+4*near:6,air?.10+.34*near:landed?0:0]});
+    dyn:sky3(),hero:World3D.hero?heroState(p):null,wind:clamp(Math.abs(wind?.current||wind?.v||0)/90,0,1),cheer:landed&&P.result.rating>0?1.5:0,
+    shadow:[p[0]+z*.62,p[1]+z*.48,P.state==='chute'?9+4*near:6,air?(World3D.hero?.10+.05*near:.10+.34*near):0]});
 }
 
 // ---------- 낙하산 모음 ----------
@@ -1212,7 +1235,7 @@ function draw(){
   const kx=FX.shake>0?Math.sin(t*71+FX.shake*40)*FX.shake*7:0,ky=FX.shake>0?Math.cos(FX.shake*57)*FX.shake*8:0;gv.style.transform=`translateX(-50%) translate(${kx.toFixed(1)}px,${ky.toFixed(1)}px)`;
   ctx.save();ctx.translate(kx,ky);if(!W3D&&P.state==='landed'&&P.landT<.20){const fade=Math.pow(1-P.landT/.20,2),kick=clamp(((P.touchSpeed||0)-35)*.045,3,12)*fade;ctx.translate(Math.sin(P.landT*68)*kick,Math.cos(P.landT*54)*kick*.45)}
   if(W3D){cam3();draw3()}else if(mapView>0)drawAerialMap(mapView);
-  if(W3D&&alt(P.y)>300){ctx.save();ctx.globalAlpha=.55*clamp((alt(P.y)-300)/300,0,1);for(const c of clouds.slice(0,7)){const sy=c.y-camY;if(sy>-60&&sy<H+60)drawCloud(c.x,sy,c.s)}ctx.restore()}
+  if(W3D&&alt(P.y)>300){ctx.save();ctx.globalAlpha=.55*clamp((alt(P.y)-300)/300,0,1);for(const c of clouds.slice(0,7)){const sy=c.y-camY;if(sy>-60&&sy<H+60){if(HERO())ctx.globalAlpha=.55*clamp((alt(P.y)-300)/300,0,1)*clamp((Math.hypot((c.x-W/2)*.9,sy-H*.36)-70)/130,0,1);drawCloud(c.x,sy,c.s)}}ctx.restore()}
   if(mapView<1){ctx.save();ctx.globalAlpha=Math.min(.75,(1-mapView)*4);for(const c of clouds.slice(0,9)){const sy=c.y-camY;if(sy>-60&&sy<H+60)drawCloud(c.x,sy,c.s)}ctx.restore()}
   const mappedPlayer=mapProject(P.x,P.y,P.depth),basePlayerY=playerScreenY();
   // 지면 지도가 가까워지는 만큼 캐릭터도 화면 아래로 부드럽게 내려온다.
@@ -1222,8 +1245,8 @@ function draw(){
   const flightRigH=Math.min(W*.84,H*.46*rigAspect)*(gear?.wing||1)*.72/rigAspect;
   if(mapView>0){
     const routeVisible=stars.filter(s=>!s.got&&s.y>P.y+18).sort((a,b)=>a.y-b.y);
-    if(routeVisible.length){ctx.save();ctx.globalAlpha=.48*mapView;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff4bd';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(W/2,cy+18);for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);ctx.lineTo(q.x,q.y)}ctx.stroke();ctx.strokeStyle='#f5bd4d';ctx.lineWidth=2.5;ctx.setLineDash([3,9]);ctx.beginPath();ctx.moveTo(W/2,cy+18);for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);ctx.lineTo(q.x,q.y)}ctx.stroke();ctx.restore()}
-    for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);if(q.y>-30&&q.y<H+30)drawStar(q.x,q.y+Math.sin(t*3+s.x)*2,10*q.scale,t)}
+    if(routeVisible.length){ctx.save();ctx.globalAlpha=.48*mapView;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff4bd';ctx.lineWidth=7;ctx.beginPath();if(!HERO())ctx.moveTo(W/2,cy+18);for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);ctx.lineTo(q.x,q.y)}ctx.stroke();ctx.strokeStyle='#f5bd4d';ctx.lineWidth=2.5;ctx.setLineDash([3,9]);ctx.beginPath();if(!HERO())ctx.moveTo(W/2,cy+18);for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);ctx.lineTo(q.x,q.y)}ctx.stroke();ctx.restore()}
+    for(const s of routeVisible){const q=mapProject(s.x,s.y,s.depth);if(!HERO()&&q.y>-30&&q.y<H+30)drawStar(q.x,q.y+Math.sin(t*3+s.x)*2,10*q.scale,t)}
     ctx.save();ctx.globalAlpha=mapView;drawTarget();ctx.restore();
     // 땅에 비친 낙하산 그림자: 높을 땐 멀고 흐리게, 내려올수록 발밑으로 모이며 또렷해진다.
     if(!W3D&&(P.state==='chute'||P.state==='fall')&&alt(P.y)<420){
@@ -1239,7 +1262,9 @@ function draw(){
   }
   drawLandmarks();
   drawSky(false);
-  if(P.state==='plane'){
+  if(HERO()){
+    if(P.state==='landed')landFX(cx,P.result);else if(P.state!=='plane'){drawRush(cx,cy);if(P.state==='chute')drawReticle(cx,cy);}
+  }else if(P.state==='plane'){
     drawPlane(W*.50,cy-10,Math.sign(plane.vx)||1,.42);drawFreefallBear(W*.53,cy+5,0,.19);
   }else{
     drawRush(cx,cy);drawLeavingPlane(cx,cy);if(P.state!=='landed')drawFeverTrail(cx,cy);if(P.state==='chute')drawReticle(cx,cy);
