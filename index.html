@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<meta name="game-build" content="v70-names">
+<meta name="game-build" content="v71-dreamtown">
 <title>둥실둥실 낙하대</title>
 <link rel="preload" href="assets/fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -18,7 +18,7 @@ canvas{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%)
 </head>
 <body>
 <canvas id="g"></canvas><canvas id="c"></canvas><div id="safe"></div>
-<script src="world3d.js?v=69"></script>
+<script src="world3d.js?v=71"></script>
 <script src="hero3d.js?v=67"></script>
 <script src="sound.js?v=70"></script>
 <script>
@@ -30,8 +30,8 @@ const islandBG=new Image();islandBG.src='assets/background/island-map.webp';
 // 실제 지도(OpenStreetMap)로 만든 도시 배경. over=[왼쪽,오른쪽,위,아래]: 기본 화면(0~1) 바깥까지 그려 둔 범위.
 const CITY_OVER=[-.5,1.5,-.32,1.17];
 const CITY_BG={
-  sunset:{src:'assets/background/city-sunset.webp?v=53',credit:'지도 © OpenStreetMap contributors'},
-  laketown:{src:'assets/background/city-laketown.webp?v=53',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
+  sunset:{src:'assets/background/city-sunset.webp?v=71',credit:'지도 © OpenStreetMap contributors'},
+  laketown:{src:'assets/background/city-laketown.webp?v=71',credit:'지도 © OpenMapTiles © OpenStreetMap contributors'}
 };
 function loadCity(key){const c=CITY_BG[key];if(c&&!c.img){c.img=new Image();c.img.onerror=()=>{c.img=null};c.img.src=c.src}return c}
 const bearStandArt=new Image();bearStandArt.src='assets/characters/bear-stand.webp';
@@ -42,7 +42,7 @@ const CLOSE={
   1:['isle5',.3979,.8021,.4825,.7614],2:['isle6',.2779,.6821,.5625,.8414],3:['isle7',.1779,.5821,.4775,.7564],4:['isle8',.4179,.8221,.3575,.6364],5:['isle9',.5679,.9721,.4625,.7414],6:['isle10',.4379,.8421,.5725,.8514]
 };
 const closeImg={};
-function loadClose(id){const c=CLOSE[id];if(!c)return null;if(!closeImg[id]){const im=closeImg[id]=new Image();im.onerror=()=>{delete closeImg[id]};im.src=`assets/background/site-${c[0]}.webp?v=53`}return closeImg[id]}
+function loadClose(id){const c=CLOSE[id];if(!c)return null;if(!closeImg[id]){const im=closeImg[id]=new Image();im.onerror=()=>{delete closeImg[id]};im.src=`assets/background/site-${c[0]}.webp?v=71`}return closeImg[id]}
 // 이름표: [이름, u, v(꼭대기 위치)]
 const LANDMARKS={
   sunset:[],
@@ -767,7 +767,7 @@ if(World3D.ok){const at=(x,y)=>({mapU:.5+x/MAP_W,mapV:.5-y/MAP_L});STAGE_PLAN.pu
   {id:14,name:'달리는 유람선',icon:'🛳️',city:'laketown',hard:true,kind:'buoy',x:.50,depth:-60,...at(10,-430),targetW:24,wind:1.1,dropAlt:1200,flareMin:30,flareMax:62,focus:'밤 호수를 달리는 유람선 갑판에 내려요'},
   {id:15,name:'떠다니는 열기구',icon:'🎈',city:'sunset',hard:true,kind:'ground',pad:'pad',air:64,moves:true,moveAmp:.15,moveRate:.5,x:.50,depth:40,...at(0,30),targetW:20,wind:1.0,dropAlt:1100,flareMin:30,flareMax:62,focus:'둥둥 떠다니는 열기구 위에 내려요'},
   {id:16,name:'달리는 전차 지붕',icon:'🚋',city:'laketown',hard:true,kind:'ground',x:.50,depth:50,...at(-43,-224),targetW:20,wind:1.0,dropAlt:1150,flareMin:30,flareMax:62,miss:'전차를 놓쳤어요',tz:10.9,focus:'다리 위를 오가는 전차 지붕에 내려요'},
-  {id:17,name:'쌍둥이 탑 꼭대기',icon:'🏰',city:'laketown',hard:true,kind:'ground',pad:'pad',x:.50,depth:-40,...at(1,130),targetW:19,wind:1.1,dropAlt:1150,flareMin:30,flareMax:62,focus:'두 탑 위에 얹은 아찔한 발판에 내려요'})}
+  {id:17,name:'쌍둥이 탑 꼭대기',icon:'🏰',city:'laketown',hard:true,kind:'ground',pad:'pad',x:.50,depth:-40,...at(4,130),targetW:19,wind:1.1,dropAlt:1150,flareMin:30,flareMax:62,focus:'두 탑 위에 얹은 아찔한 발판에 내려요'})}
 // ---------- 세계 여행: 한 곳에 다섯 판, 마지막은 가장 아찔한 곳 ----------
 const REGIONS=[
   {key:'pt',name:'포르투갈의 어느 섬마을',short:'바람의 섬',lat:38.5,lon:-27,need:0,ids:[1,3,4,6,12],col:'#6dbb52'},
@@ -789,7 +789,7 @@ const LAND3={
 };
 function world(st){
   const key=st.city||'isle',c=CLOSE3[st.id];
-  return {key,mesh:`${A3}city-${key}.bin?v=57`,base:`${A3}${key}.webp?v=57`,mirror:true,close:c?[`${A3}${c[0]}.webp?v=57`,...c.slice(1)]:null,clockY:key==='sunset'?[-140]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.86,.94,.98]:[.84,.92,.975],fogR:key==='isle'?[900,5200]:[700,4200],sea:key==='sunset'?[.25,.42,.35]:key==='laketown'?[.07,.36,.44]:[.03,.38,.50],hills:key==='sunset'?1:key==='laketown'?2:0,...(MOOD[st.id]||{})};
+  return {key,mesh:`${A3}city-${key}.bin?v=71`,base:`${A3}${key}.webp?v=71`,mirror:true,close:c?[`${A3}${c[0]}.webp?v=71`,...c.slice(1)]:null,clockY:key==='sunset'?[-146]:[97,247],edge:key==='isle'?46:0,fog:key==='isle'?[.86,.94,.98]:[.84,.92,.975],fogR:key==='isle'?[900,5200]:[700,4200],sea:key==='sunset'?[.25,.42,.35]:key==='laketown'?[.07,.36,.44]:[.03,.38,.50],hills:key==='sunset'?1:key==='laketown'?2:0,...(MOOD[st.id]||{})};
 }
 let W3D=null; // 지금 단계가 3D로 그려지면 그 세계
 // 내린 자리가 정말 물인지 바닥 그림의 색으로 확인한다. 아직 모르면 null.
@@ -1404,7 +1404,7 @@ function drawTitle(){
 }
 // ---------- 지구본: 돌려서 여행지를 고른다 ----------
 const DEG=Math.PI/180,GB={i:null,lon:-27*DEG,lat:22*DEG,vx:0,vy:0,drag:false,moved:0,z:1,dive:null,free:0};
-const cardArt={};function postcard(k){if(!cardArt[k]){const im=cardArt[k]=new Image();im.src=`assets/world/card-${k}.webp?v=69`}return cardArt[k]}
+const cardArt={};function postcard(k){if(!cardArt[k]){const im=cardArt[k]=new Image();im.src=`assets/world/card-${k}.webp?v=71`}return cardArt[k]}
 function pickDest(i,quiet){GB.i=(i+DESTS.length)%DESTS.length;GB.free=0;GB.vx=GB.vy=0;if(!quiet)noise(.35,500,1100,.10,.7)}
 function globePoint(d){const a=d.lat*DEG,b=d.lon*DEG-GB.lon,x=Math.cos(a)*Math.sin(b),y=Math.sin(a),z=Math.cos(a)*Math.cos(b),s=Math.sin(GB.lat),c=Math.cos(GB.lat);return{x:GB.cx+x*GB.r,y:GB.cy-(y*c-z*s)*GB.r,z:y*s+z*c}}
 function launch(n){if(GB.dive)return;sfx(300,.6,'sine',.14,900);noise(.9,300,1800,.22);buzz(20);GB.dive={t:0,n}}
