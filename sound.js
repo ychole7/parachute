@@ -42,7 +42,7 @@ const Sound=(()=>{
   };
   let mood='',place='sunset',night=false,step=0,next=0,count=0,quietTo=0;
   function play(t,mo,st,sec){ // 16분음표 하나
-    const Q=MOOD[mo],bar=(st>>4),s=st&15,ch=K[Q.ch[bar%Q.ch.length]],k=Q.key||0,V=Q.v,inst=night?'musicbox':place==='laketown'?'accordion':place==='village'?'flute':place==='seaside'?'gaya':place==='isle'?'marimba':'mandolin',B=LP,sw=(mo==='title'||mo==='land')&&s%4===2?sec*.16:0;t+=sw;
+    const Q=MOOD[mo],bar=(st>>4),s=st&15,ch=K[Q.ch[bar%Q.ch.length]],k=Q.key||0,V=Q.v,inst=night?'musicbox':place==='laketown'?'accordion':place==='ice'?'musicbox':place==='village'?'flute':place==='seaside'?'gaya':place==='isle'?'marimba':'mandolin',B=LP,sw=(mo==='title'||mo==='land')&&s%4===2?sec*.16:0;t+=sw;
     for(const [p,m,d] of Q.mel[bar%Q.mel.length])if(p===s){const dur=d*sec;
       if(mo==='fall'){I.lead(t,m+k-12,dur,.115*V,B);if(!night)I.pluck(t,m+k,dur,.07*V,B)}
       else if(mo==='fever'){I.lead(t,m+k,dur,.10*V,B);I.marimba(t,m+k+12,dur,.10*V,B)}
